@@ -688,6 +688,22 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 .cot-cond summary{cursor:pointer;font-weight:700;color:var(--crema);min-height:44px;display:flex;align-items:center}
 .cot-ta{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font-family:var(--sans);font-size:16px;line-height:1.45;padding:12px 13px;resize:vertical}
 .cot-paper{border-radius:14px;overflow:hidden;margin-bottom:10px;box-shadow:0 14px 34px -18px rgba(0,0,0,.9)}
+.cot-g{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:14px 0 2px}
+.cot-chk{display:flex;align-items:center;gap:12px;min-height:48px;font-size:14px;color:var(--crema);cursor:pointer}
+.cot-chk input{width:24px;height:24px;accent-color:var(--verde)}
+.cot-sec{font-weight:700;color:var(--dorado-light);margin:20px 0 8px;font-size:14px}.cot-sec span{display:block;font-weight:500;font-size:12px;color:var(--text3)}
+.cot-cfg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:13.5px;color:var(--crema)}
+.cot-cfg i{font-style:normal;color:var(--text3);font-size:12px;white-space:nowrap}.cot-cfg input{width:96px;flex-shrink:0;text-align:right}
+.cot-tier,.cot-ex{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;color:var(--text2)}
+.cot-tier label,.cot-ex label{display:inline-flex;align-items:center;gap:5px}.cot-tier input{width:74px;text-align:right}
+.cot-ex>input{flex:1;min-width:0}.cot-ex label input{width:68px;text-align:right;padding-left:6px;padding-right:6px}
+.cot-x{width:44px;height:44px;flex-shrink:0;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:15px;cursor:pointer}
+.cot-h{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 8px;border-bottom:1px solid var(--border);border-radius:10px;transition:background .15s}
+.cot-h.on{background:var(--surface2)}
+.cot-h-t{min-width:0;flex:1;cursor:pointer}.cot-h-t b{display:block;color:var(--crema);font-size:14.5px}.cot-h-t span{font-size:11.5px;color:var(--text3);line-height:1.4;display:block}
+.cot-h-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}.cot-h-r b{color:var(--dorado-light)}
+.cot-est{width:auto!important;padding:8px 10px!important;font-size:13px!important;min-height:40px}
+.cot-est.e-aceptada{border-color:var(--verde-light);color:var(--verde-light)}.cot-est.e-rechazada{color:var(--text3)}
 /* Documento: colores fijos (hoja clara) para que el PDF salga igual en cualquier equipo */
 .cot-doc{background:#fbf8f1;color:#2a1a16;font-family:var(--sans);padding:26px 22px;font-size:13px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .cd-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding-bottom:16px;border-bottom:3px solid #7c0d0d}
@@ -2418,6 +2434,7 @@ async function initSB(){
         if(r.key==='aparte') S.aparte={...(S.aparte||{}),...r.value};
         if(r.key==='fijos'&&Array.isArray(r.value)) S.fijos=r.value;
         if(r.key==='importCfg') S.importCfg=r.value;
+        if(r.key==='cotCfg'&&r.value){ S.cotCfg=r.value; try{ localStorage.setItem('fondo_cotcfg',JSON.stringify(r.value)); }catch(e){} }
         // Ajustes de costos compartidos: la nube manda (los define Andres)
         if(COSTO_CFG_KEYS.includes(r.key)&&(!['platforms','empaques'].includes(r.key)||Array.isArray(r.value))){ S[r.key]=r.value; _cfgNube.add(r.key); }
         if(r.key==='fin'){ _cloudFinVer=r.value.ver||0; const {ver,...rest}=r.value; S.fin={...(S.fin||{}),...rest}; } });
@@ -4611,79 +4628,157 @@ function baguetteCost(bagKey){ return baguetteCostBreakdown(bagKey).reduce((s,r)
 // Utilidad neta = precio·(1−comisión) − costo
 
 // ================================================================
-// COTIZADOR — pedidos por fuera y eventos. Se guarda solo (en este dispositivo) y se exporta a PDF con Imprimir.
-// Los datos del cliente NO se suben a la nube.
+// COTIZADOR — pedidos por fuera y eventos. Se guarda solo y se exporta a PDF con Imprimir.
+//   · Lo que se configura (precios de mayoreo, descuentos por volumen, bebidas, condiciones, contacto) vive en la
+//     config compartida "cotCfg" (fondo_config): lo ven los 3 socios.
+//   · Cada cotización se guarda en fondo_cotizaciones (supabase/013). Sin esa tabla, queda solo en este dispositivo.
 // ================================================================
-const COT_DEF={tipo:'menudeo',cliente:'',evento:'',fecha:'',lugar:'',items:{},precios:{},desc:0,envio:0,anticipo:30,vigencia:7,contacto:'',notas:{menudeo:null,mayoreo:null},n:1};
-function cotNotasDef(tipo,c){
-  const a=['Las baguettes se preparan el mismo día de la entrega.','Las salsas se entregan aparte para que el pan no se humedezca.'];
-  if(tipo==='mayoreo') a.push('Los pedidos de mayoreo se entregan en charola.',`Para iniciar la producción se requiere un anticipo del ${c.anticipo||0} %.`);
-  return a;
+const COTCFG_DEF={anticipo:30,vigencia:7,iva:16,whatsapp:'',instagram:'',notas:{menudeo:null,mayoreo:null},mayoreo:{},tiers:[],
+  extras:[{k:'x_cocalight',n:'Coca-Cola Light 355 ml',precio:0,costo:0},{k:'x_coca',n:'Coca-Cola Clásica 355 ml',precio:0,costo:0},{k:'x_cocazero',n:'Coca-Cola Zero 237 ml',precio:0,costo:0}]};
+const COT_DEF={tipo:'menudeo',cliente:'',evento:'',fecha:'',lugar:'',items:{},precios:{},desc:'',envio:'',factura:false,estado:'cotizada',folio:''};
+const COT_ESTADOS={cotizada:'Cotizada',aceptada:'Aceptada',rechazada:'No se hizo'};
+let _cot=null,_cotT=null,_cotCfgT=null,_cotNubeT=null,_cotLista=null,_cotSinTabla=false;
+function cotCfg(){
+  if(!S.cotCfg){ try{ S.cotCfg=JSON.parse(localStorage.getItem('fondo_cotcfg')||'null'); }catch(e){} }
+  const c={...COTCFG_DEF,...(S.cotCfg||{})}; c.notas={...COTCFG_DEF.notas,...(c.notas||{})}; c.mayoreo=c.mayoreo||{}; c.tiers=Array.isArray(c.tiers)?c.tiers:[]; c.extras=Array.isArray(c.extras)?c.extras:[];
+  return c;
 }
-let _cot=null,_cotT=null;
-function cot(){ if(!_cot){ try{ _cot={...COT_DEF,...JSON.parse(localStorage.getItem('fondo_cotiza')||'{}')}; }catch(e){ _cot={...COT_DEF}; } _cot.notas={menudeo:null,mayoreo:null,...(_cot.notas||{})}; _cot.items=_cot.items||{}; _cot.precios=_cot.precios||{}; } return _cot; }
+function cotCfgSave(c,full){
+  S.cotCfg=c; try{ localStorage.setItem('fondo_cotcfg',JSON.stringify(c)); }catch(e){}
+  clearTimeout(_cotCfgT); _cotCfgT=setTimeout(async()=>{ const ok=await saveCfgToDB('cotCfg',S.cotCfg); if(ok!==false) cotFlash(); },700);
+  if(full) renderCotiza(); else cotRefresh();
+}
+function cotCfgSet(k,v,full){ const c=cotCfg(); c[k]=v; cotCfgSave(c,full); }
+function cotFlash(){ const s=document.getElementById('cotSaved'); if(s){ s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); } }
+function cotFolioNuevo(){ const d=new Date(), p=x=>String(x).padStart(2,'0'); return 'COT-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+((S.activeUser||'X')[0]).toUpperCase()+p(d.getHours())+p(d.getMinutes()); }
+function cot(){
+  if(!_cot){ try{ _cot={...COT_DEF,...JSON.parse(localStorage.getItem('fondo_cotiza')||'{}')}; }catch(e){ _cot={...COT_DEF}; } _cot.items=_cot.items||{}; _cot.precios=_cot.precios||{}; }
+  if(!_cot.folio) _cot.folio=cotFolioNuevo();
+  return _cot;
+}
 function cotGuardar(){
   clearTimeout(_cotT);
-  _cotT=setTimeout(()=>{ try{ localStorage.setItem('fondo_cotiza',JSON.stringify(cot())); }catch(e){} const s=document.getElementById('cotSaved'); if(s){ s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); } },350);
+  _cotT=setTimeout(()=>{ try{ localStorage.setItem('fondo_cotiza',JSON.stringify(cot())); }catch(e){} cotFlash(); },350);
+  clearTimeout(_cotNubeT); _cotNubeT=setTimeout(cotSubir,1800);
 }
 function cotProductos(){
-  const p=activeBagKeys().map(k=>({k,n:'Baguette '+BAG_NAMES[k],precio:getSalePrice(k,'base'),costo:baguetteCost(k)}));
-  p.push({k:'papas',n:'Papas a la francesa ('+papasCfg().gramos+' g)',precio:papasCfg().precioBase,costo:papasPortionCost('clasica')});
+  const pc=papasCfg(), x=cotCfg();
+  const p=activeBagKeys().map(k=>({k,n:'Baguette '+BAG_NAMES[k],precio:getSalePrice(k,'base'),costo:baguetteCost(k),g:'Baguettes'}));
+  Object.keys(PAPAS_VER).forEach(k=>{ const v=PAPAS_VER[k]; p.push({k,n:(v==='pp'?'Papas Fondo con pulled pork':'Papas '+PAPAS_NOMBRES[v].toLowerCase()),precio:v==='pp'?pc.precioPP:pc[PAPAS_PRECIO_CAMPO[v]],costo:papasPortionCost(v),g:'Papas'}); });
+  x.extras.forEach(e=>{ if(e&&e.k&&e.n) p.push({k:e.k,n:e.n,precio:+e.precio||0,costo:+e.costo||0,g:'Bebidas y otros',extra:true}); });
   return p;
 }
-function cotPrecio(p){ const v=cot().precios[p.k]; return (v!=null&&v!=='')?+v:p.precio; }
-function cotNotas(){ const c=cot(), n=c.notas[c.tipo]; return (n!=null?n.split('\n'):cotNotasDef(c.tipo,c)).map(x=>x.trim()).filter(Boolean); }
-function cotCalc(){
-  const c=cot(), filas=cotProductos().map(p=>({...p,q:+c.items[p.k]||0,pu:cotPrecio(p)})).filter(f=>f.q>0);
-  const sub=filas.reduce((s,f)=>s+f.q*f.pu,0), costo=filas.reduce((s,f)=>s+f.q*f.costo,0);
-  const desc=sub*(+c.desc||0)/100, envio=+c.envio||0, total=sub-desc+envio;
-  const ant=c.tipo==='mayoreo'?total*(+c.anticipo||0)/100:0;
-  return {filas,sub,desc,envio,total,ant,resto:total-ant,costo,util:sub-desc-costo,piezas:filas.reduce((s,f)=>s+f.q,0)};
+// Precio: el que escribas en la cotización > precio de mayoreo configurado (solo en mayoreo) > precio directo
+function cotPrecio(p){ const c=cot(), v=c.precios[p.k]; if(v!=null&&v!=='') return +v; const m=+cotCfg().mayoreo[p.k]; return (c.tipo==='mayoreo'&&m>0)?m:p.precio; }
+function cotNotasDef(tipo){
+  const x=cotCfg(), a=['Las baguettes se preparan el mismo día de la entrega.','Las salsas se entregan aparte para que el pan no se humedezca.'];
+  if(tipo==='mayoreo') a.push('Los pedidos de mayoreo se entregan en charola.',`Para iniciar la producción se requiere un anticipo del ${+x.anticipo||0} %. El resto se liquida contra entrega.`);
+  return a;
 }
-function cotFolio(){ const d=new Date(), p=x=>String(x).padStart(2,'0'); return 'COT-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(cot().n||1); }
+function cotNotas(){ const c=cot(), n=cotCfg().notas[c.tipo]; return (n!=null?n.split('\n'):cotNotasDef(c.tipo)).map(x=>x.trim()).filter(Boolean); }
+function cotCalc(){
+  const c=cot(), x=cotCfg(), filas=cotProductos().map(p=>({...p,q:+c.items[p.k]||0,pu:cotPrecio(p)})).filter(f=>f.q>0);
+  const sub=filas.reduce((s,f)=>s+f.q*f.pu,0), costo=filas.reduce((s,f)=>s+f.q*f.costo,0), piezas=filas.reduce((s,f)=>s+f.q,0);
+  let descPct=0, descVol=false;
+  if(c.desc!==''&&c.desc!=null) descPct=+c.desc||0;
+  else if(c.tipo==='mayoreo'){ const t=x.tiers.filter(t=>+t.desde>0&&piezas>=+t.desde).sort((a,b)=>b.desde-a.desde)[0]; if(t){ descPct=+t.desc||0; descVol=true; } }
+  const desc=sub*descPct/100, envio=+c.envio||0, base=sub-desc+envio, iva=c.factura?base*(+x.iva||0)/100:0, total=base+iva;
+  const ant=c.tipo==='mayoreo'?total*(+x.anticipo||0)/100:0;
+  return {filas,sub,desc,descPct,descVol,envio,iva,total,ant,resto:total-ant,costo,util:sub-desc-costo,piezas,sinPrecio:filas.filter(f=>!(f.pu>0)).map(f=>f.n)};
+}
 function cotSet(k,v,full){ const c=cot(); c[k]=v; cotGuardar(); if(full) renderCotiza(); else cotRefresh(); }
 function cotQty(k,d,abs){ const c=cot(); const q=Math.max(0,Math.round(abs!=null?(+abs||0):((+c.items[k]||0)+d))); if(q) c.items[k]=q; else delete c.items[k]; const i=document.getElementById('cotq_'+k); if(i&&abs==null) i.value=q||''; i?.closest('.cot-row')?.classList.toggle('on',q>0); cotGuardar(); cotRefresh(); }
 function cotPrecioSet(k,v){ const c=cot(); if(v===''||!(+v>=0)) delete c.precios[k]; else c.precios[k]=+v; cotGuardar(); cotRefresh(); }
-function cotNotasSet(v){ const c=cot(); c.notas[c.tipo]=v; cotGuardar(); cotRefresh(); }
-function cotNotasReset(){ const c=cot(); c.notas[c.tipo]=null; cotGuardar(); renderCotiza(); }
-function cotNueva(){ const c=cot(); _cot={...COT_DEF,anticipo:c.anticipo,vigencia:c.vigencia,contacto:c.contacto,notas:c.notas,tipo:c.tipo,n:(c.n||1)+1}; cotGuardar(); renderCotiza(); document.querySelector('.main')?.scrollTo({top:0,behavior:'smooth'}); showToast('Cotización nueva: '+cotFolio()); }
+function cotNotasSet(v){ const x=cotCfg(); x.notas[cot().tipo]=v; cotCfgSave(x); }
+function cotNotasReset(){ const x=cotCfg(); x.notas[cot().tipo]=null; cotCfgSave(x,true); }
+function cotMayoreoSet(k,v){ const x=cotCfg(); if(+v>0) x.mayoreo[k]=+v; else delete x.mayoreo[k]; cotCfgSave(x); }
+function cotTierSet(i,campo,v){ const x=cotCfg(); x.tiers[i]={...(x.tiers[i]||{}),[campo]:+v||0}; cotCfgSave(x); }
+function cotTierAdd(){ const x=cotCfg(); x.tiers.push({desde:0,desc:0}); cotCfgSave(x,true); }
+function cotTierDel(i){ const x=cotCfg(); x.tiers.splice(i,1); cotCfgSave(x,true); }
+function cotExtraSet(i,campo,v){ const x=cotCfg(); x.extras[i]={...x.extras[i],[campo]:campo==='n'?v:(+v||0)}; cotCfgSave(x); }
+function cotExtraAdd(){ const x=cotCfg(); x.extras.push({k:'x_'+Date.now().toString(36),n:'',precio:0,costo:0}); cotCfgSave(x,true); }
+function cotExtraDel(i){ const x=cotCfg(); x.extras.splice(i,1); cotCfgSave(x,true); }
+async function cotNueva(){ await cotSubir(); _cot={...COT_DEF,tipo:cot().tipo,items:{},precios:{},folio:cotFolioNuevo()}; cotGuardar(); renderCotiza(); cotCargarLista(); document.querySelector('.main')?.scrollTo({top:0,behavior:'smooth'}); showToast('Cotización nueva: '+_cot.folio); }
 function cotFechaTxt(iso){ if(!iso) return ''; const d=new Date(iso+'T12:00:00'); return isNaN(d)?'':d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
+// ----- Historial en la nube -----
+async function cotSubir(){
+  clearTimeout(_cotNubeT);
+  const sb=getSB(), c=cot(), t=cotCalc(); if(!sb||_cotSinTabla||!t.piezas) return false;
+  const row={folio:c.folio,usuario:S.activeUser||null,tipo:c.tipo,cliente:c.cliente||null,evento:c.evento||null,fecha_entrega:c.fecha||null,piezas:t.piezas,total:Math.round(t.total*100)/100,estado:c.estado||'cotizada',data:c,updated_at:new Date().toISOString()};
+  try{ const {error}=await sb.from('fondo_cotizaciones').upsert(row); if(error){ if(/fondo_cotizaciones|schema cache|does not exist|42P01/i.test((error.code||'')+' '+(error.message||''))){ _cotSinTabla=true; cotListaHtml(); } return false; } return true; }catch(e){ return false; }
+}
+async function cotCargarLista(){
+  const sb=getSB(); if(!sb) return;
+  try{ const {data,error}=await sb.from('fondo_cotizaciones').select('folio,cliente,tipo,total,piezas,estado,usuario,fecha_entrega,updated_at,data').order('updated_at',{ascending:false}).limit(40);
+    if(error){ _cotSinTabla=true; } else { _cotSinTabla=false; _cotLista=data||[]; } }catch(e){}
+  cotListaHtml();
+}
+function cotListaHtml(){
+  const el=document.getElementById('cotLista'); if(!el) return;
+  if(_cotSinTabla){ el.innerHTML='<div class="empty-note">El historial compartido todavía no está activo: falta correr <b>supabase/013_cotizaciones.sql</b>. Mientras tanto la cotización se queda en este dispositivo.</div>'; return; }
+  if(!_cotLista){ el.innerHTML='<div class="empty-note">Cargando…</div>'; return; }
+  if(!_cotLista.length){ el.innerHTML='<div class="empty-note">Aún no hay cotizaciones guardadas.</div>'; return; }
+  const e=costoEsc, act=cot().folio;
+  el.innerHTML=_cotLista.map(r=>`<div class="cot-h ${r.folio===act?'on':''}">
+    <div class="cot-h-t" onclick="cotAbrir('${e(r.folio)}')"><b>${e(r.cliente||'Sin nombre')}</b><span>${e(r.folio)} · ${r.tipo==='mayoreo'?'Mayoreo':'Menudeo'} · ${r.piezas||0} pzas${r.fecha_entrega?' · entrega '+e(r.fecha_entrega):''}${r.usuario?' · '+e(r.usuario):''}</span></div>
+    <div class="cot-h-r"><b>${fmtM(r.total,2)}</b><select aria-label="Estado" class="cot-est e-${e(r.estado)}" onchange="cotEstado('${e(r.folio)}',this.value)">${Object.keys(COT_ESTADOS).map(k=>`<option value="${k}" ${r.estado===k?'selected':''}>${COT_ESTADOS[k]}</option>`).join('')}</select></div></div>`).join('');
+}
+function cotAbrir(folio){ const r=(_cotLista||[]).find(x=>x.folio===folio); if(!r||!r.data) return; _cot={...COT_DEF,...r.data,folio:r.folio,estado:r.estado}; try{ localStorage.setItem('fondo_cotiza',JSON.stringify(_cot)); }catch(e){} renderCotiza(); cotListaHtml(); document.querySelector('.main')?.scrollTo({top:0,behavior:'smooth'}); showToast('Abierta: '+folio); }
+async function cotEstado(folio,estado){
+  const sb=getSB(); if(!sb) return; if(cot().folio===folio){ cot().estado=estado; try{ localStorage.setItem('fondo_cotiza',JSON.stringify(cot())); }catch(e){} }
+  const {error}=await sb.from('fondo_cotizaciones').update({estado,updated_at:new Date().toISOString()}).eq('folio',folio);
+  if(error){ avisoNube('estado de la cotización',error); return; } const r=(_cotLista||[]).find(x=>x.folio===folio); if(r) r.estado=estado; cotListaHtml(); showToast(COT_ESTADOS[estado]+' ✓');
+}
 // Documento (hoja clara): es lo que se ve en la vista previa y lo que se imprime a PDF
 function cotDocHtml(){
-  const c=cot(), t=cotCalc(), e=costoEsc, may=c.tipo==='mayoreo';
+  const c=cot(), x=cotCfg(), t=cotCalc(), e=costoEsc, may=c.tipo==='mayoreo';
   const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
   const dato=(l,v)=>v?`<div class="cd-dato"><span>${l}</span><b>${e(v)}</b></div>`:'';
   const fila=(l,v,cls)=>`<div class="cd-tot ${cls||''}"><span>${l}</span><b>${v}</b></div>`;
+  const contacto=[x.whatsapp?'WhatsApp '+e(x.whatsapp):'',x.instagram?'Instagram '+e(x.instagram):''].filter(Boolean).join(' · ');
   return `<div class="cd-hdr"><div><div class="cd-logo">FONDO</div><div class="cd-sub">Cocina Nómada · Baguettes gourmet</div></div>
-      <div class="cd-fol"><div class="cd-tipo">${may?'Mayoreo · Evento':'Menudeo'}</div><b>Cotización</b><span>${cotFolio()}</span><span>${hoy}</span></div></div>
+      <div class="cd-fol"><div class="cd-tipo">${may?'Mayoreo · Evento':'Menudeo'}</div><b>Cotización</b><span>${e(c.folio)}</span><span>${hoy}</span></div></div>
     <div class="cd-datos">${dato('Cliente',c.cliente)}${dato(may?'Evento':'Ocasión',c.evento)}${dato('Entrega',cotFechaTxt(c.fecha))}${dato('Lugar',c.lugar)}</div>
     <table class="cd-tabla"><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead><tbody>
       ${t.filas.length?t.filas.map(f=>`<tr><td>${e(f.n)}</td><td>${f.q}</td><td>${fmtM(f.pu,2)}</td><td>${fmtM(f.q*f.pu,2)}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:#9a8f86;padding:18px 0">Agrega productos para armar la cotización</td></tr>'}
     </tbody></table>
     <div class="cd-tots">
-      ${(t.desc>0||t.envio>0)?fila('Subtotal',fmtM(t.sub,2)):''}
-      ${t.desc>0?fila(`Descuento (${+c.desc} %)`,'− '+fmtM(t.desc,2)):''}
+      ${(t.desc>0||t.envio>0||t.iva>0)?fila('Subtotal',fmtM(t.sub,2)):''}
+      ${t.desc>0?fila(`${t.descVol?'Descuento por volumen':'Descuento'} (${t.descPct} %)`,'− '+fmtM(t.desc,2)):''}
       ${t.envio>0?fila('Entrega',fmtM(t.envio,2)):''}
+      ${t.iva>0?fila(`IVA (${+x.iva} %)`,fmtM(t.iva,2)):''}
       ${fila('Total',fmtM(t.total,2),'big')}
-      ${may&&t.ant>0?fila(`Anticipo (${+c.anticipo} %) para iniciar`,fmtM(t.ant,2),'ant')+fila('Resto',fmtM(t.resto,2)):''}
+      ${may&&t.ant>0?fila(`Anticipo (${+x.anticipo} %) para iniciar`,fmtM(t.ant,2),'ant')+fila('Resto contra entrega',fmtM(t.resto,2)):''}
     </div>
-    <div class="cd-notas"><div class="cd-nt">Condiciones</div><ul>${cotNotas().map(n=>`<li>${e(n)}</li>`).join('')}${+c.vigencia>0?`<li>Cotización válida por ${+c.vigencia} días. Precios en pesos mexicanos.</li>`:''}</ul></div>
-    <div class="cd-pie">${c.contacto?e(c.contacto)+' · ':''}FONDO Cocina Nómada · Guadalajara</div>`;
+    <div class="cd-notas"><div class="cd-nt">Condiciones</div><ul>${cotNotas().map(n=>`<li>${e(n)}</li>`).join('')}
+      <li>${c.factura?`Precios con IVA (${+x.iva} %) incluido en el total.`:`Precios sin IVA. Si requieres factura, se agrega el ${+x.iva} % de IVA.`}</li>
+      ${+x.vigencia>0?`<li>Cotización válida por ${+x.vigencia} días. Precios en pesos mexicanos.</li>`:''}</ul></div>
+    <div class="cd-pie">${contacto?contacto+'<br>':''}FONDO Cocina Nómada · Guadalajara</div>`;
 }
 function cotRefresh(){
-  const t=cotCalc(), c=cot();
+  const t=cotCalc(), c=cot(), x=cotCfg();
   const d=document.getElementById('cotDoc'); if(d) d.innerHTML=cotDocHtml();
   const r=document.getElementById('cotResumen'); if(!r) return;
-  const m=(t.sub-t.desc)>0?t.util/(t.sub-t.desc)*100:0;
+  const neto=t.sub-t.desc, m=neto>0?t.util/neto*100:0, sinCosto=t.filas.filter(f=>!(f.costo>0)).length;
   r.innerHTML=`<div class="cot-big"><span>${t.piezas} pieza${t.piezas===1?'':'s'}</span><b>${fmtM(t.total,2)}</b></div>
-    ${c.tipo==='mayoreo'&&t.total>0?`<div class="cot-line"><span>Anticipo ${+c.anticipo||0} % para empezar</span><b>${fmtM(t.ant,2)}</b></div><div class="cot-line"><span>Resto</span><b>${fmtM(t.resto,2)}</b></div>`:''}
-    ${t.piezas?`<div class="cot-int">Solo para ti (no sale en el PDF): costo estimado ${fmtM(t.costo,2)} · utilidad <b style="color:${t.util>=0?'var(--verde-light)':'#ff9999'}">${fmtM(t.util,2)}</b> · margen ${m.toFixed(0)} %${m<30?' ⚠ bajo':''}</div>`:''}`;
+    ${t.descVol?`<div class="cot-line"><span>Descuento por volumen (${t.descPct} %)</span><b>− ${fmtM(t.desc,2)}</b></div>`:''}
+    ${t.iva>0?`<div class="cot-line"><span>IVA ${+x.iva} %</span><b>${fmtM(t.iva,2)}</b></div>`:''}
+    ${c.tipo==='mayoreo'&&t.total>0?`<div class="cot-line"><span>Anticipo ${+x.anticipo||0} % para empezar</span><b>${fmtM(t.ant,2)}</b></div><div class="cot-line"><span>Resto contra entrega</span><b>${fmtM(t.resto,2)}</b></div>`:''}
+    ${t.sinPrecio.length?`<div class="cot-int" style="color:#ffcc44">⚠ Sin precio: ${costoEsc(t.sinPrecio.join(', '))}. Escríbelo en el renglón o en Configuración del cotizador.</div>`:''}
+    ${t.piezas?`<div class="cot-int">Solo para ti (no sale en el PDF): costo estimado ${fmtM(t.costo,2)} · utilidad <b style="color:${t.util>=0?'var(--verde-light)':'#ff9999'}">${fmtM(t.util,2)}</b> · margen ${m.toFixed(0)} %${m<30?' ⚠ bajo':''}${sinCosto?` · ${sinCosto} producto${sinCosto>1?'s':''} sin costo capturado`:''}</div>`:''}`;
 }
 function renderCotiza(){
   const el=document.getElementById('cotizaRoot'); if(!el) return;
-  const c=cot(), e=costoEsc, may=c.tipo==='mayoreo';
+  const c=cot(), x=cotCfg(), e=costoEsc, may=c.tipo==='mayoreo', prods=cotProductos();
   const txt=(k,l,ph,type)=>`<div class="inp-group"><label class="lbl">${l}</label><input type="${type||'text'}" value="${e(c[k])}" placeholder="${ph||''}" oninput="cotSet('${k}',this.value)"></div>`;
-  const num=(k,l,suf)=>`<div class="inp-group"><label class="lbl">${l}</label><input type="number" inputmode="decimal" min="0" step="any" value="${c[k]||''}" placeholder="0" oninput="cotSet('${k}',this.value)"></div>`;
+  const num=(k,l,ph)=>`<div class="inp-group"><label class="lbl">${l}</label><input type="number" inputmode="decimal" min="0" step="any" value="${c[k]===''||c[k]==null?'':c[k]}" placeholder="${ph||'0'}" oninput="cotSet('${k}',this.value)"></div>`;
+  const cfgN=(k,l)=>`<div class="inp-group"><label class="lbl">${l}</label><input type="number" inputmode="decimal" min="0" step="any" value="${x[k]}" oninput="cotCfgSet('${k}',+this.value||0)"></div>`;
+  const cfgT=(k,l,ph)=>`<div class="inp-group"><label class="lbl">${l}</label><input type="text" value="${e(x[k])}" placeholder="${ph}" oninput="cotCfgSet('${k}',this.value)"></div>`;
+  let grupo='';
+  const filas=prods.map(p=>{ const q=+c.items[p.k]||0, h=p.g!==grupo?`<div class="cot-g">${p.g}</div>`:''; grupo=p.g; return `${h}<div class="cot-row ${q?'on':''}">
+      <div class="cot-n"><b>${e(p.n)}</b><label>$ <input type="number" inputmode="decimal" min="0" step="any" value="${cotPrecio(p)||''}" placeholder="precio" aria-label="Precio de ${e(p.n)}" oninput="cotPrecioSet('${p.k}',this.value)"> c/u</label></div>
+      <div class="cot-step"><button aria-label="Quitar uno" onclick="cotQty('${p.k}',-1)">−</button><input type="number" inputmode="numeric" min="0" step="1" id="cotq_${p.k}" value="${q||''}" placeholder="0" aria-label="Cantidad de ${e(p.n)}" oninput="cotQty('${p.k}',0,this.value)"><button aria-label="Agregar uno" onclick="cotQty('${p.k}',1)">+</button></div>
+    </div>`; }).join('');
   el.innerHTML=`<div class="card">
     <div class="card-title" style="justify-content:space-between"><span><span class="icon"><svg class="ic"><use href="#i-receipt"/></svg></span>Cotizador</span><span class="cot-saved" id="cotSaved">Guardado ✓</span></div>
     <div class="cot-tipo" role="group" aria-label="Tipo de venta">
@@ -4693,38 +4788,53 @@ function renderCotiza(){
     ${txt('cliente','Cliente','Nombre o empresa')}
     ${txt('evento',may?'Evento':'Ocasión (opcional)',may?'Ej. comida de empresa':'')}
     <div class="cot-2">${txt('fecha','Fecha de entrega','','date')}${txt('lugar','Lugar de entrega','Colonia o dirección')}</div>
+    <div style="font-size:12px;color:var(--text3)">Folio ${e(c.folio)}</div>
   </div>
   <div class="card">
     <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-bag"/></svg></span>Productos</div>
-    ${cotProductos().map(p=>{ const q=+c.items[p.k]||0; return `<div class="cot-row ${q?'on':''}">
-      <div class="cot-n"><b>${e(p.n)}</b><label>$ <input type="number" inputmode="decimal" min="0" step="any" value="${cotPrecio(p)}" aria-label="Precio de ${e(p.n)}" oninput="cotPrecioSet('${p.k}',this.value)"> c/u</label></div>
-      <div class="cot-step"><button aria-label="Quitar uno" onclick="cotQty('${p.k}',-1)">−</button><input type="number" inputmode="numeric" min="0" step="1" id="cotq_${p.k}" value="${q||''}" placeholder="0" aria-label="Cantidad de ${e(p.n)}" oninput="cotQty('${p.k}',0,this.value)"><button aria-label="Agregar uno" onclick="cotQty('${p.k}',1)">+</button></div>
-    </div>`; }).join('')}
-    <div class="cot-2" style="margin-top:14px">${num('desc','Descuento %')}${num('envio','Entrega $')}</div>
+    ${filas}
+    <div class="cot-2" style="margin-top:14px">${num('desc','Descuento %',may?'por volumen':'0')}${num('envio','Entrega $')}</div>
+    <label class="cot-chk"><input type="checkbox" ${c.factura?'checked':''} onchange="cotSet('factura',this.checked)"> Con factura (se agrega ${+x.iva} % de IVA)</label>
     <div id="cotResumen" class="cot-res"></div>
-  </div>
-  <div class="card">
-    <details class="cot-cond"><summary>Condiciones y datos del PDF</summary>
-      <div class="cot-2" style="margin-top:12px">${may?num('anticipo','Anticipo %'):''}${num('vigencia','Vigencia (días)')}</div>
-      ${txt('contacto','Contacto que sale al pie','WhatsApp o Instagram')}
-      <div class="inp-group"><label class="lbl">Condiciones (${may?'mayoreo':'menudeo'}) · una por renglón</label><textarea rows="5" class="cot-ta" oninput="cotNotasSet(this.value)">${e(cotNotas().join('\n'))}</textarea></div>
-      <button class="btn btn-ghost btn-sm" onclick="cotNotasReset()">Volver al texto original</button>
-    </details>
   </div>
   <div class="card">
     <div class="card-title">Vista previa</div>
     <div class="cot-paper"><div class="cot-doc" id="cotDoc"></div></div>
     <button class="btn btn-rojo" onclick="cotExport()">Exportar PDF</button>
     <button class="btn btn-ghost" onclick="cotNueva()">Empezar otra cotización</button>
-    <div style="font-size:12px;color:var(--text3);margin-top:10px;line-height:1.5">Al exportar se abre Imprimir: elige "Guardar como PDF". La cotización vive solo en este dispositivo; los datos del cliente no se suben a la nube.</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:10px;line-height:1.5">Al exportar se abre Imprimir: elige "Guardar como PDF".</div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-clock"/></svg></span>Cotizaciones guardadas</div>
+    <div id="cotLista"></div>
+  </div>
+  <div class="card">
+    <details class="cot-cond"><summary>Configuración del cotizador</summary>
+      <div class="cot-sec">Precios de mayoreo <span>Déjalo vacío para usar el precio directo</span></div>
+      ${prods.filter(p=>!p.extra).map(p=>`<div class="cot-cfg"><span>${e(p.n)} <i>directo ${fmtM(p.precio,0)}</i></span><input type="number" inputmode="decimal" min="0" step="any" value="${x.mayoreo[p.k]||''}" placeholder="${p.precio}" aria-label="Precio de mayoreo de ${e(p.n)}" oninput="cotMayoreoSet('${p.k}',this.value)"></div>`).join('')}
+      <div class="cot-sec">Descuento por volumen <span>Solo en mayoreo, si no escribes un descuento a mano</span></div>
+      ${x.tiers.map((t,i)=>`<div class="cot-tier"><label>Desde <input type="number" inputmode="numeric" min="0" value="${t.desde||''}" placeholder="pzas" oninput="cotTierSet(${i},'desde',this.value)"> pzas</label><label><input type="number" inputmode="decimal" min="0" value="${t.desc||''}" placeholder="%" oninput="cotTierSet(${i},'desc',this.value)"> %</label><button class="cot-x" aria-label="Quitar escalón" onclick="cotTierDel(${i})">✕</button></div>`).join('')||'<div class="empty-note" style="padding:6px 0">Sin escalones: no se aplica descuento automático.</div>'}
+      <button class="btn btn-ghost btn-sm" onclick="cotTierAdd()">+ Agregar escalón</button>
+      <div class="cot-sec">Bebidas y otros productos <span>Precio de venta y lo que te cuesta</span></div>
+      ${x.extras.map((p,i)=>`<div class="cot-ex"><input type="text" value="${e(p.n)}" placeholder="Producto" aria-label="Nombre" oninput="cotExtraSet(${i},'n',this.value)"><label>$<input type="number" inputmode="decimal" min="0" step="any" value="${p.precio||''}" placeholder="venta" aria-label="Precio de venta" oninput="cotExtraSet(${i},'precio',this.value)"></label><label>$<input type="number" inputmode="decimal" min="0" step="any" value="${p.costo||''}" placeholder="costo" aria-label="Costo" oninput="cotExtraSet(${i},'costo',this.value)"></label><button class="cot-x" aria-label="Quitar producto" onclick="cotExtraDel(${i})">✕</button></div>`).join('')}
+      <button class="btn btn-ghost btn-sm" onclick="cotExtraAdd()">+ Agregar producto</button>
+      <div class="cot-sec">Condiciones y contacto</div>
+      <div class="cot-2">${cfgN('anticipo','Anticipo % (mayoreo)')}${cfgN('vigencia','Vigencia (días)')}</div>
+      <div class="cot-2">${cfgN('iva','IVA %')}<span></span></div>
+      <div class="cot-2">${cfgT('whatsapp','WhatsApp','33 0000 0000')}${cfgT('instagram','Instagram','@usuario')}</div>
+      <div class="inp-group"><label class="lbl">Condiciones (${may?'mayoreo':'menudeo'}) · una por renglón</label><textarea rows="6" class="cot-ta" oninput="cotNotasSet(this.value)">${e(cotNotas().join('\n'))}</textarea></div>
+      <button class="btn btn-ghost btn-sm" onclick="cotNotasReset()">Volver al texto original</button>
+      <div style="font-size:12px;color:var(--text3);margin-top:10px;line-height:1.5">Esta configuración se comparte con los 3 socios. Cierra y abre el cotizador para ver los productos nuevos en la lista.</div>
+    </details>
   </div>`;
-  cotRefresh();
+  cotRefresh(); cotListaHtml(); if(!_cotLista&&!_cotSinTabla) cotCargarLista();
 }
 function cotExport(){
   if(!cotCalc().piezas){ showToast('Agrega al menos un producto'); return; }
+  cotSubir().then(ok=>{ if(ok) cotCargarLista(); });
   let r=document.getElementById('printRoot'); if(!r){ r=document.createElement('div'); r.id='printRoot'; document.body.appendChild(r); }
   r.innerHTML='<div class="cot-doc">'+cotDocHtml()+'</div>';
-  const t=document.title, c=cot(); document.title=cotFolio()+(c.cliente?' '+c.cliente.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g,'').trim():'')+' FONDO';
+  const t=document.title, c=cot(); document.title=c.folio+(c.cliente?' '+c.cliente.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g,'').trim():'')+' FONDO';
   const fin=()=>{ document.title=t; window.removeEventListener('afterprint',fin); };
   window.addEventListener('afterprint',fin);
   setTimeout(()=>window.print(),60);
