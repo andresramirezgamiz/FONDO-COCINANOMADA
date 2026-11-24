@@ -663,6 +663,65 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 @keyframes navPop{0%{transform:scale(.82)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.rr,.page.on .card,.checkpoint-card,.timer-card,.bn.on .ic{animation:none!important}.btn::after{display:none}}
 
+/* ===== Cotizador ===== */
+.cot-tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.cot-tipo button{min-height:64px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--sans);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:background .2s var(--ease),border-color .2s,color .2s,transform .12s ease-out}
+.cot-tipo button b{font-size:15px}.cot-tipo button span{font-size:11.5px;opacity:.8}
+.cot-tipo button.on{background:var(--dorado);border-color:var(--dorado);color:#1a0808;box-shadow:0 8px 20px -12px rgba(201,162,75,.9)}
+.cot-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cot-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);transition:background .2s}
+.cot-row.on .cot-n b{color:var(--dorado-light)}
+.cot-n{min-width:0;flex:1}.cot-n b{display:block;font-size:14.5px;color:var(--crema);transition:color .2s}
+.cot-n label{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text2);margin-top:5px}
+.cot-n label input{width:78px;padding:7px 8px;text-align:right}
+.cot-step{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.cot-step button{width:48px;height:48px;border-radius:14px;border:1px solid var(--border2);background:var(--surface2);color:var(--crema);font-size:24px;font-weight:600;line-height:1;cursor:pointer}
+.cot-step input{width:56px;height:48px;text-align:center;padding:0;font-weight:700;font-size:17px}
+.cot-res{margin-top:14px;padding:14px;border-radius:14px;background:var(--surface2);border:1px solid var(--border)}
+.cot-big{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.cot-big span{font-size:13px;color:var(--text2)}.cot-big b{font-family:var(--serif);font-size:30px;color:var(--dorado-light)}
+.cot-line{display:flex;justify-content:space-between;font-size:13.5px;color:var(--text2);padding-top:6px}.cot-line b{color:var(--crema)}
+.cot-int{font-size:12px;color:var(--text3);margin-top:10px;padding-top:10px;border-top:1px dashed var(--border2);line-height:1.5}
+.cot-saved{font:600 12px var(--sans);color:var(--verde-light);opacity:0}
+.cot-saved.on{animation:cotSaved 1.8s ease-out}
+@keyframes cotSaved{0%{opacity:0;transform:translateY(4px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+.cot-cond summary{cursor:pointer;font-weight:700;color:var(--crema);min-height:44px;display:flex;align-items:center}
+.cot-ta{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font-family:var(--sans);font-size:16px;line-height:1.45;padding:12px 13px;resize:vertical}
+.cot-paper{border-radius:14px;overflow:hidden;margin-bottom:10px;box-shadow:0 14px 34px -18px rgba(0,0,0,.9)}
+/* Documento: colores fijos (hoja clara) para que el PDF salga igual en cualquier equipo */
+.cot-doc{background:#fbf8f1;color:#2a1a16;font-family:var(--sans);padding:26px 22px;font-size:13px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cd-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding-bottom:16px;border-bottom:3px solid #7c0d0d}
+.cd-logo{font-family:var(--serif);font-size:34px;font-weight:700;letter-spacing:.06em;color:#7c0d0d;line-height:1}
+.cd-sub{font-size:11.5px;color:#7a6a60;margin-top:5px;letter-spacing:.04em}
+.cd-fol{text-align:right;font-size:11.5px;color:#7a6a60;display:flex;flex-direction:column;gap:1px}
+.cd-fol b{font-family:var(--serif);font-size:19px;color:#2a1a16}
+.cd-tipo{align-self:flex-end;background:#7c0d0d;color:#fbf8f1;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:20px;margin-bottom:4px}
+.cd-datos{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:16px 0}
+.cd-dato span{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f86}.cd-dato b{font-size:13.5px}
+.cd-tabla{width:100%;border-collapse:collapse}
+.cd-tabla th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#fbf8f1;background:#2a1a16;padding:8px 6px;text-align:right}
+@media(max-width:480px){.cot-doc{padding:22px 14px;font-size:12.5px}.cd-logo{font-size:29px}}
+.cd-tabla th:first-child,.cd-tabla td:first-child{text-align:left}
+.cd-tabla td{padding:10px 6px;border-bottom:1px solid #e6dfd2;text-align:right;white-space:nowrap}
+.cd-tabla td:first-child{white-space:normal;font-weight:600}
+.cd-tots{margin:14px 0 0 auto;max-width:300px}
+.cd-tot{display:flex;justify-content:space-between;gap:16px;padding:4px 8px;color:#5a4a42}
+.cd-tot.big{margin-top:6px;padding:10px 8px;border-top:2px solid #2a1a16;color:#2a1a16;font-size:15px}.cd-tot.big b{font-family:var(--serif);font-size:22px;color:#7c0d0d}
+.cd-tot.ant{background:#f1e6c8;border-radius:8px;color:#2a1a16;font-weight:600;margin-top:4px;padding:8px}
+.cd-notas{margin-top:22px;padding:14px 16px;border:1px solid #e6dfd2;border-left:4px solid #c9a24b;border-radius:8px;background:#fffdf8}
+.cd-nt{font-family:var(--serif);font-weight:700;font-size:14px;margin-bottom:6px}
+.cd-notas ul{margin:0;padding-left:18px}.cd-notas li{margin:3px 0}
+.cd-pie{margin-top:22px;text-align:center;font-size:11px;color:#9a8f86;letter-spacing:.04em}
+#printRoot{display:none}
+@media print{
+  @page{margin:14mm}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>*:not(#printRoot){display:none!important}
+  #printRoot{display:block!important}
+  #printRoot .cot-doc{padding:0;background:#fff;font-size:12.5pt}
+  .cd-tabla tr,.cd-notas,.cd-tots{break-inside:avoid}
+}
+
 </style>
 </head>
 <body>
@@ -735,6 +794,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
     <div class="tab" data-tab="ventas" onclick="openTab('ventas')"><svg class="ic"><use href="#i-receipt"/></svg>Ventas</div>
     <div class="tab" data-tab="hist" onclick="openTab('hist')"><svg class="ic"><use href="#i-clock"/></svg>Historial</div>
     <div class="tab" data-tab="costos" onclick="openTab('costos')"><svg class="ic"><use href="#i-coin"/></svg>Costos</div>
+  <div class="tab" data-tab="cotiza" onclick="openTab('cotiza')"><svg class="ic"><use href="#i-receipt"/></svg>Cotizador</div>
   <div class="tab" data-tab="config" onclick="openTab('config')"><svg class="ic"><use href="#i-cog"/></svg>Configuración</div>
   </nav>
 </div>
@@ -764,6 +824,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
     <div class="sheet-item" data-tab="compras" onclick="toggleSheet(false);openTab('compras')"><svg class="ic"><use href="#i-cart"/></svg>Compras</div>
     <div class="sheet-item" data-tab="hist" onclick="toggleSheet(false);openTab('hist')"><svg class="ic"><use href="#i-clock"/></svg>Historial</div>
     <div class="sheet-item" data-tab="costos" onclick="toggleSheet(false);openTab('costos')"><svg class="ic"><use href="#i-coin"/></svg>Costos</div>
+    <div class="sheet-item" data-tab="cotiza" onclick="toggleSheet(false);openTab('cotiza')"><svg class="ic"><use href="#i-receipt"/></svg>Cotizador</div>
     <div class="sheet-item" data-tab="config" onclick="toggleSheet(false);openTab('config')"><svg class="ic"><use href="#i-cog"/></svg>Configuración</div>
   </div>
 </div>
@@ -955,6 +1016,11 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 <!-- COSTOS (solo lectura para todos; precios manuales solo Andres) -->
 <div class="page" id="page-costos">
 <div class="inner" id="costosRoot"></div>
+</div>
+
+<!-- COTIZADOR -->
+<div class="page" id="page-cotiza">
+<div class="inner" id="cotizaRoot"></div>
 </div>
 
 <!-- CONFIG -->
@@ -1659,7 +1725,7 @@ caldo:{
     // Rinde ~3.7 kg (≈105 porciones de 35 g): medir real. 5-7 días en refri (por validar); se puede congelar al vacío.
     // Clavo y canela no están en el catálogo de insumos: escalan en la receta pero no se costean (centavos por lote).
     name:'Col Lombarda con Manzana',cat:'base',tiempo:'2h 45min',rendPct:1,rindeG:3700,invId:'colmorada',
-    todo:'Rinde 3.7 kg estimado: medir real. Precios por capturar: col lombarda, manzana verde, aceite de canola, vino tinto y jugo de manzana. Vida útil 5-7 días por validar.',
+    todo:'Rinde 3.7 kg estimado: medir real. Vida útil 5-7 días por validar.',
     ing:[
       {k:'col_lombarda',n:'Col lombarda',a:3800,u:'g'},
       {k:'manzana_verde',n:'Manzana verde',a:760,u:'g'},
@@ -2567,6 +2633,7 @@ function openTab(t){
   if(t==='esc')renderRecMenu();
   if(t==='config')renderConfigEditors();
   if(t==='costos')renderCostos();
+  if(t==='cotiza')renderCotiza();
   if(t==='check'){ renderCheck(); loadChecklist().then(renderCheck); }
 }
 // Ocultar el encabezado al bajar, mostrarlo al subir (solo móvil)
@@ -2794,8 +2861,8 @@ function updateOutputs(){
   const totalIn=rec.ing.reduce((s,i)=>(i.u==='g'||i.u==='ml')?s+i.a*f:s,0);
   const rend=Math.round(rec.rindeG>0?rec.rindeG*f:totalIn*rec.rendPct);   // rindeG: rendimiento medido
   const bg=bagGramForInv(rec.invId);
-  const bags=(rec.cat==='proteina'&&bg>0)?Math.floor(rend/bg):'—';
-  const bl=document.getElementById('outBagLbl'); if(bl) bl.textContent=bg>0?`Baguettes (~${Math.round(bg)}g c/u)`:'Baguettes';
+  const bags=bg>0?Math.floor(rend/bg):'—';   // cualquier receta que vaya en una baguette
+  const bl=document.getElementById('outBagLbl'); if(bl) bl.textContent=bg>0?`Baguettes (~${Math.round(bg)} ${unitOfInv(rec.invId)} c/u)`:'No va en baguette';
   const cost=calcRecipeCost(S.currentRec,f);
   document.getElementById('outRend').textContent=fmtQ(rend,unitOfInv(rec.invId));
   document.getElementById('outBag').textContent=bags;
@@ -4543,11 +4610,131 @@ function prodAlertaPrecio(prodId){
 function baguetteCost(bagKey){ return baguetteCostBreakdown(bagKey).reduce((s,r)=>s+r.cost,0); }
 // Utilidad neta = precio·(1−comisión) − costo
 
+// ================================================================
+// COTIZADOR — pedidos por fuera y eventos. Se guarda solo (en este dispositivo) y se exporta a PDF con Imprimir.
+// Los datos del cliente NO se suben a la nube.
+// ================================================================
+const COT_DEF={tipo:'menudeo',cliente:'',evento:'',fecha:'',lugar:'',items:{},precios:{},desc:0,envio:0,anticipo:30,vigencia:7,contacto:'',notas:{menudeo:null,mayoreo:null},n:1};
+function cotNotasDef(tipo,c){
+  const a=['Las baguettes se preparan el mismo día de la entrega.','Las salsas se entregan aparte para que el pan no se humedezca.'];
+  if(tipo==='mayoreo') a.push('Los pedidos de mayoreo se entregan en charola.',`Para iniciar la producción se requiere un anticipo del ${c.anticipo||0} %.`);
+  return a;
+}
+let _cot=null,_cotT=null;
+function cot(){ if(!_cot){ try{ _cot={...COT_DEF,...JSON.parse(localStorage.getItem('fondo_cotiza')||'{}')}; }catch(e){ _cot={...COT_DEF}; } _cot.notas={menudeo:null,mayoreo:null,...(_cot.notas||{})}; _cot.items=_cot.items||{}; _cot.precios=_cot.precios||{}; } return _cot; }
+function cotGuardar(){
+  clearTimeout(_cotT);
+  _cotT=setTimeout(()=>{ try{ localStorage.setItem('fondo_cotiza',JSON.stringify(cot())); }catch(e){} const s=document.getElementById('cotSaved'); if(s){ s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); } },350);
+}
+function cotProductos(){
+  const p=activeBagKeys().map(k=>({k,n:'Baguette '+BAG_NAMES[k],precio:getSalePrice(k,'base'),costo:baguetteCost(k)}));
+  p.push({k:'papas',n:'Papas a la francesa ('+papasCfg().gramos+' g)',precio:papasCfg().precioBase,costo:papasPortionCost('clasica')});
+  return p;
+}
+function cotPrecio(p){ const v=cot().precios[p.k]; return (v!=null&&v!=='')?+v:p.precio; }
+function cotNotas(){ const c=cot(), n=c.notas[c.tipo]; return (n!=null?n.split('\n'):cotNotasDef(c.tipo,c)).map(x=>x.trim()).filter(Boolean); }
+function cotCalc(){
+  const c=cot(), filas=cotProductos().map(p=>({...p,q:+c.items[p.k]||0,pu:cotPrecio(p)})).filter(f=>f.q>0);
+  const sub=filas.reduce((s,f)=>s+f.q*f.pu,0), costo=filas.reduce((s,f)=>s+f.q*f.costo,0);
+  const desc=sub*(+c.desc||0)/100, envio=+c.envio||0, total=sub-desc+envio;
+  const ant=c.tipo==='mayoreo'?total*(+c.anticipo||0)/100:0;
+  return {filas,sub,desc,envio,total,ant,resto:total-ant,costo,util:sub-desc-costo,piezas:filas.reduce((s,f)=>s+f.q,0)};
+}
+function cotFolio(){ const d=new Date(), p=x=>String(x).padStart(2,'0'); return 'COT-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(cot().n||1); }
+function cotSet(k,v,full){ const c=cot(); c[k]=v; cotGuardar(); if(full) renderCotiza(); else cotRefresh(); }
+function cotQty(k,d,abs){ const c=cot(); const q=Math.max(0,Math.round(abs!=null?(+abs||0):((+c.items[k]||0)+d))); if(q) c.items[k]=q; else delete c.items[k]; const i=document.getElementById('cotq_'+k); if(i&&abs==null) i.value=q||''; i?.closest('.cot-row')?.classList.toggle('on',q>0); cotGuardar(); cotRefresh(); }
+function cotPrecioSet(k,v){ const c=cot(); if(v===''||!(+v>=0)) delete c.precios[k]; else c.precios[k]=+v; cotGuardar(); cotRefresh(); }
+function cotNotasSet(v){ const c=cot(); c.notas[c.tipo]=v; cotGuardar(); cotRefresh(); }
+function cotNotasReset(){ const c=cot(); c.notas[c.tipo]=null; cotGuardar(); renderCotiza(); }
+function cotNueva(){ const c=cot(); _cot={...COT_DEF,anticipo:c.anticipo,vigencia:c.vigencia,contacto:c.contacto,notas:c.notas,tipo:c.tipo,n:(c.n||1)+1}; cotGuardar(); renderCotiza(); document.querySelector('.main')?.scrollTo({top:0,behavior:'smooth'}); showToast('Cotización nueva: '+cotFolio()); }
+function cotFechaTxt(iso){ if(!iso) return ''; const d=new Date(iso+'T12:00:00'); return isNaN(d)?'':d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
+// Documento (hoja clara): es lo que se ve en la vista previa y lo que se imprime a PDF
+function cotDocHtml(){
+  const c=cot(), t=cotCalc(), e=costoEsc, may=c.tipo==='mayoreo';
+  const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+  const dato=(l,v)=>v?`<div class="cd-dato"><span>${l}</span><b>${e(v)}</b></div>`:'';
+  const fila=(l,v,cls)=>`<div class="cd-tot ${cls||''}"><span>${l}</span><b>${v}</b></div>`;
+  return `<div class="cd-hdr"><div><div class="cd-logo">FONDO</div><div class="cd-sub">Cocina Nómada · Baguettes gourmet</div></div>
+      <div class="cd-fol"><div class="cd-tipo">${may?'Mayoreo · Evento':'Menudeo'}</div><b>Cotización</b><span>${cotFolio()}</span><span>${hoy}</span></div></div>
+    <div class="cd-datos">${dato('Cliente',c.cliente)}${dato(may?'Evento':'Ocasión',c.evento)}${dato('Entrega',cotFechaTxt(c.fecha))}${dato('Lugar',c.lugar)}</div>
+    <table class="cd-tabla"><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead><tbody>
+      ${t.filas.length?t.filas.map(f=>`<tr><td>${e(f.n)}</td><td>${f.q}</td><td>${fmtM(f.pu,2)}</td><td>${fmtM(f.q*f.pu,2)}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:#9a8f86;padding:18px 0">Agrega productos para armar la cotización</td></tr>'}
+    </tbody></table>
+    <div class="cd-tots">
+      ${(t.desc>0||t.envio>0)?fila('Subtotal',fmtM(t.sub,2)):''}
+      ${t.desc>0?fila(`Descuento (${+c.desc} %)`,'− '+fmtM(t.desc,2)):''}
+      ${t.envio>0?fila('Entrega',fmtM(t.envio,2)):''}
+      ${fila('Total',fmtM(t.total,2),'big')}
+      ${may&&t.ant>0?fila(`Anticipo (${+c.anticipo} %) para iniciar`,fmtM(t.ant,2),'ant')+fila('Resto',fmtM(t.resto,2)):''}
+    </div>
+    <div class="cd-notas"><div class="cd-nt">Condiciones</div><ul>${cotNotas().map(n=>`<li>${e(n)}</li>`).join('')}${+c.vigencia>0?`<li>Cotización válida por ${+c.vigencia} días. Precios en pesos mexicanos.</li>`:''}</ul></div>
+    <div class="cd-pie">${c.contacto?e(c.contacto)+' · ':''}FONDO Cocina Nómada · Guadalajara</div>`;
+}
+function cotRefresh(){
+  const t=cotCalc(), c=cot();
+  const d=document.getElementById('cotDoc'); if(d) d.innerHTML=cotDocHtml();
+  const r=document.getElementById('cotResumen'); if(!r) return;
+  const m=(t.sub-t.desc)>0?t.util/(t.sub-t.desc)*100:0;
+  r.innerHTML=`<div class="cot-big"><span>${t.piezas} pieza${t.piezas===1?'':'s'}</span><b>${fmtM(t.total,2)}</b></div>
+    ${c.tipo==='mayoreo'&&t.total>0?`<div class="cot-line"><span>Anticipo ${+c.anticipo||0} % para empezar</span><b>${fmtM(t.ant,2)}</b></div><div class="cot-line"><span>Resto</span><b>${fmtM(t.resto,2)}</b></div>`:''}
+    ${t.piezas?`<div class="cot-int">Solo para ti (no sale en el PDF): costo estimado ${fmtM(t.costo,2)} · utilidad <b style="color:${t.util>=0?'var(--verde-light)':'#ff9999'}">${fmtM(t.util,2)}</b> · margen ${m.toFixed(0)} %${m<30?' ⚠ bajo':''}</div>`:''}`;
+}
+function renderCotiza(){
+  const el=document.getElementById('cotizaRoot'); if(!el) return;
+  const c=cot(), e=costoEsc, may=c.tipo==='mayoreo';
+  const txt=(k,l,ph,type)=>`<div class="inp-group"><label class="lbl">${l}</label><input type="${type||'text'}" value="${e(c[k])}" placeholder="${ph||''}" oninput="cotSet('${k}',this.value)"></div>`;
+  const num=(k,l,suf)=>`<div class="inp-group"><label class="lbl">${l}</label><input type="number" inputmode="decimal" min="0" step="any" value="${c[k]||''}" placeholder="0" oninput="cotSet('${k}',this.value)"></div>`;
+  el.innerHTML=`<div class="card">
+    <div class="card-title" style="justify-content:space-between"><span><span class="icon"><svg class="ic"><use href="#i-receipt"/></svg></span>Cotizador</span><span class="cot-saved" id="cotSaved">Guardado ✓</span></div>
+    <div class="cot-tipo" role="group" aria-label="Tipo de venta">
+      <button class="${may?'':'on'}" onclick="cotSet('tipo','menudeo',true)"><b>Menudeo</b><span>Pedido por fuera</span></button>
+      <button class="${may?'on':''}" onclick="cotSet('tipo','mayoreo',true)"><b>Mayoreo · Evento</b><span>Charola y anticipo</span></button>
+    </div>
+    ${txt('cliente','Cliente','Nombre o empresa')}
+    ${txt('evento',may?'Evento':'Ocasión (opcional)',may?'Ej. comida de empresa':'')}
+    <div class="cot-2">${txt('fecha','Fecha de entrega','','date')}${txt('lugar','Lugar de entrega','Colonia o dirección')}</div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-bag"/></svg></span>Productos</div>
+    ${cotProductos().map(p=>{ const q=+c.items[p.k]||0; return `<div class="cot-row ${q?'on':''}">
+      <div class="cot-n"><b>${e(p.n)}</b><label>$ <input type="number" inputmode="decimal" min="0" step="any" value="${cotPrecio(p)}" aria-label="Precio de ${e(p.n)}" oninput="cotPrecioSet('${p.k}',this.value)"> c/u</label></div>
+      <div class="cot-step"><button aria-label="Quitar uno" onclick="cotQty('${p.k}',-1)">−</button><input type="number" inputmode="numeric" min="0" step="1" id="cotq_${p.k}" value="${q||''}" placeholder="0" aria-label="Cantidad de ${e(p.n)}" oninput="cotQty('${p.k}',0,this.value)"><button aria-label="Agregar uno" onclick="cotQty('${p.k}',1)">+</button></div>
+    </div>`; }).join('')}
+    <div class="cot-2" style="margin-top:14px">${num('desc','Descuento %')}${num('envio','Entrega $')}</div>
+    <div id="cotResumen" class="cot-res"></div>
+  </div>
+  <div class="card">
+    <details class="cot-cond"><summary>Condiciones y datos del PDF</summary>
+      <div class="cot-2" style="margin-top:12px">${may?num('anticipo','Anticipo %'):''}${num('vigencia','Vigencia (días)')}</div>
+      ${txt('contacto','Contacto que sale al pie','WhatsApp o Instagram')}
+      <div class="inp-group"><label class="lbl">Condiciones (${may?'mayoreo':'menudeo'}) · una por renglón</label><textarea rows="5" class="cot-ta" oninput="cotNotasSet(this.value)">${e(cotNotas().join('\n'))}</textarea></div>
+      <button class="btn btn-ghost btn-sm" onclick="cotNotasReset()">Volver al texto original</button>
+    </details>
+  </div>
+  <div class="card">
+    <div class="card-title">Vista previa</div>
+    <div class="cot-paper"><div class="cot-doc" id="cotDoc"></div></div>
+    <button class="btn btn-rojo" onclick="cotExport()">Exportar PDF</button>
+    <button class="btn btn-ghost" onclick="cotNueva()">Empezar otra cotización</button>
+    <div style="font-size:12px;color:var(--text3);margin-top:10px;line-height:1.5">Al exportar se abre Imprimir: elige "Guardar como PDF". La cotización vive solo en este dispositivo; los datos del cliente no se suben a la nube.</div>
+  </div>`;
+  cotRefresh();
+}
+function cotExport(){
+  if(!cotCalc().piezas){ showToast('Agrega al menos un producto'); return; }
+  let r=document.getElementById('printRoot'); if(!r){ r=document.createElement('div'); r.id='printRoot'; document.body.appendChild(r); }
+  r.innerHTML='<div class="cot-doc">'+cotDocHtml()+'</div>';
+  const t=document.title, c=cot(); document.title=cotFolio()+(c.cliente?' '+c.cliente.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g,'').trim():'')+' FONDO';
+  const fin=()=>{ document.title=t; window.removeEventListener('afterprint',fin); };
+  window.addEventListener('afterprint',fin);
+  setTimeout(()=>window.print(),60);
+}
+
 // ----- Modo de trabajo: Servicio / Producción / Administración (recuerda el último en este dispositivo) -----
 const MODOS={
   servicio:{n:'Servicio',tabs:['check','dash','armado','ventas'],bn:['check','dash','armado','ventas']},
   produccion:{n:'Producción',tabs:['dash','esc','inv','insumos','compras','hist'],bn:['dash','esc','inv','insumos']},
-  admin:{n:'Administración',tabs:['dash','ventas','hist','config'],bn:['dash','ventas','hist','config']}
+  admin:{n:'Administración',tabs:['dash','ventas','hist','config','cotiza'],bn:['dash','ventas','hist','config']}
 };
 let _modo=null;
 // Sugerencia por hora: servicio de 1 pm a 11 pm; el resto, producción
@@ -5055,8 +5242,7 @@ function costeoTodos(){
   };
   activeBagKeys().forEach(b=>(G[b]||[]).forEach(c=>{ if(c.id&&!PAPAS_COMP_IDS.includes(c.id)) revisar(c.id,BAG_NAMES[b]); }));
   if(isAparte('caldo')) out.push('DIP: el consomé va en contenedor aparte, pero ese contenedor no está en el costeo. Si lleva contenedor, agrégalo a los gramajes del DIP.');
-  out.push('Echalote frito: la receta cuenta los 400 ml de aceite completos como costo y como peso. Falta medir cuánto aceite absorbe de verdad.');
-  out.push('Caja de baguette ($8) se sigue sumando a todas las baguettes (Empaques): confirma que sigue.');
+  if(vistos.has('echalote')) out.push('Echalote frito: la receta cuenta los 400 ml de aceite completos como costo y como peso. Falta medir cuánto aceite absorbe de verdad.');
   return out;
 }
 function renderCostos(){
