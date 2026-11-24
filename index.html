@@ -1937,9 +1937,9 @@ const INSUMOS = [
   {id:'huevo',n:'Huevo',cat:'Abarrotes',precio:3.67},
   {id:'vodka',n:'Vodka',cat:'Abarrotes',precio:280},
   // Col lombarda con manzana (PULLED PORK) · TODO Andres: precios por capturar
-  {id:'col_lombarda',n:'Col Lombarda (morada)',cat:'Vegetales',precio:0},
+  {id:'col_lombarda',n:'Col Lombarda (morada)',cat:'Vegetales',precio:24},   // $36 la pieza de ~1.5 kg (nov 2026)
   {id:'manzana_verde',n:'Manzana Verde',cat:'Vegetales',precio:0},
-  {id:'aceite_canola',n:'Aceite de Canola',cat:'Abarrotes',precio:0},
+  {id:'aceite_canola',n:'Aceite de Canola',cat:'Abarrotes',precio:27.8},   // $27.80 por litro (nov 2026)
   {id:'vino_tinto',n:'Vino Tinto',cat:'Abarrotes',precio:0},
   {id:'jugo_manzana',n:'Jugo de Manzana',cat:'Abarrotes',precio:0},
   // Empaque por pieza que va en la composición de cada baguette
@@ -2386,6 +2386,8 @@ async function initSB(){
     if(_cloudFinVer<8&&S.activeUser==='Andres'){ applyCosteoV8(); _asCache=null; _oiCache=null; saveS(); _cloudFinVer=8; saveCfgToDB('fin',S.fin); subirCfgCosto('bagGramajes'); subirCfgCosto('salePrices'); saveCfgToDB('papasCfg',S.papasCfg); setPrecioManual('cebolla_raw',15,'Promedio confirmado por Andres (nov 2026)'); setPrecioManual('espaldilla',81,'Precio confirmado por Andres (nov 2026)'); }
     // v9 (24 nov 2026, datos de Andres): Papas Fondo con 120 g de pulled pork; mayonesa Member's Mark, crema Alpura y bolsa de papas a $1.60
     if(_cloudFinVer<9&&S.activeUser==='Andres'){ S.papasCfg={...(S.papasCfg||{}),ppG:120}; S.fin={...finCfg(),ver:9}; _asCache=null; _oiCache=null; saveS(); _cloudFinVer=9; saveCfgToDB('fin',S.fin); saveCfgToDB('papasCfg',S.papasCfg); setPrecioManual('mayonesa',83.28,"Member's Mark 3.35 kg a $279 (nov 2026)"); setPrecioManual('crema_lyncott',77.29,'Crema Alpura 900 ml a $69.56 (nov 2026)'); setPrecioManual('bolsa_papas',1.6,'Bolsa de papas a $1.60 (nov 2026)'); }
+    // v10 (24 nov 2026): col lombarda $36 la pieza de ~1.5 kg y aceite de canola $27.80/L
+    if(_cloudFinVer<10&&S.activeUser==='Andres'){ S.fin={...finCfg(),ver:10}; saveS(); _cloudFinVer=10; saveCfgToDB('fin',S.fin); setPrecioManual('col_lombarda',24,'$36 la pieza de ~1.5 kg (nov 2026)'); setPrecioManual('aceite_canola',27.8,'$27.80 por litro (nov 2026)'); }
     // Ventas — resiliente si la tabla no existe. Primero se reintentan las que no se pudieron subir.
     try{
       await subirVentasPend();
