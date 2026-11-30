@@ -688,6 +688,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 .cot-cond summary{cursor:pointer;font-weight:700;color:var(--crema);min-height:44px;display:flex;align-items:center}
 .cot-ta{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font-family:var(--sans);font-size:16px;line-height:1.45;padding:12px 13px;resize:vertical}
 .cot-paper{border-radius:14px;overflow:hidden;margin-bottom:10px;box-shadow:0 14px 34px -18px rgba(0,0,0,.9)}
+.auto-nota{font-size:12px;color:var(--text3);margin-top:8px;display:flex;align-items:center;gap:6px}.auto-nota::before{content:'✓';color:var(--verde-light);font-weight:700}
 .cot-g{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:14px 0 2px}
 .cot-chk{display:flex;align-items:center;gap:12px;min-height:48px;font-size:14px;color:var(--crema);cursor:pointer}
 .cot-chk input{width:24px;height:24px;accent-color:var(--verde)}
@@ -1077,7 +1078,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
       <div class="inp-group"><label class="lbl" style="color:#ffcc44"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e4c578;margin-right:6px;vertical-align:-1px"></span> Intermedio (g / ml)</label><input type="number" id="cfgMedio" placeholder="3000"></div>
       <div class="inp-group"><label class="lbl" style="color:#5dba8a"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#6cc79a;margin-right:6px;vertical-align:-1px"></span> OK (g / ml)</label><input type="number" id="cfgOk" placeholder="5000"></div>
     </div>
-    <button class="btn btn-verde" onclick="saveAlertLevels()">Guardar Niveles</button>
+    <div class="auto-nota">Se guarda solo al escribir</div>
   </div>
 
   <div class="card">
@@ -1089,7 +1090,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
       <div class="inp-group"><label class="lbl" style="color:#ffcc44"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e4c578;margin-right:6px;vertical-align:-1px"></span> Intermedio (g / ml)</label><input type="number" id="cfgInsMedio" placeholder="1000"></div>
       <div class="inp-group"><label class="lbl" style="color:#5dba8a"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#6cc79a;margin-right:6px;vertical-align:-1px"></span> OK (g / ml)</label><input type="number" id="cfgInsOk" placeholder="2000"></div>
     </div>
-    <button class="btn btn-verde" onclick="saveInsAlertLevels()">Guardar Niveles Insumos</button>
+    <div class="auto-nota">Se guarda solo al escribir</div>
   </div>
 
   <div class="card">
@@ -1102,7 +1103,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
     <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-scale"/></svg></span>Equivalencias por Producto Final (g)</div>
     <p style="font-size:11px;color:var(--gris);margin-bottom:14px">Gramos de cada producto que se usan en una baguette. Editable.</p>
     <div id="equivEditor"></div>
-    <button class="btn btn-verde" onclick="saveEquiv()" style="margin-top:12px">Guardar Equivalencias</button>
+    <div class="auto-nota">Se guarda solo al escribir</div>
   </div>
 
   <div class="card">
@@ -1236,7 +1237,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
     <div id="mRegInsumosList"></div>
   </div>
   <div class="btn-row">
-    <button class="btn btn-verde" onclick="confirmReg()">✓ Guardar en Inventario</button>
+    <button class="btn btn-verde" onclick="confirmReg()">✓ Registrar en inventario</button>
     <button class="btn btn-ghost" onclick="closeM('mReg')">Cancelar</button>
   </div>
 </div>
@@ -1369,7 +1370,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
   <div class="modal-title"><span id="invMovTitle">Movimiento</span> <button class="modal-close" onclick="closeM('mInvMov')">✕</button></div>
   <div id="invMovBody"></div>
   <div class="btn-row">
-    <button class="btn btn-verde" id="invMovBtn" onclick="invMovConfirmar()">Guardar</button>
+    <button class="btn btn-verde" id="invMovBtn" onclick="invMovConfirmar()">Registrar</button>
     <button class="btn btn-ghost" onclick="closeM('mInvMov')">Cancelar</button>
   </div>
 </div>
@@ -3903,7 +3904,7 @@ function invMov(tipo,id){
     tipo==='conteo'?`<div style="font-size:13px;color:var(--text2);margin-bottom:8px">Teórico (suma de movimientos): <b style="color:var(--crema)">${fmtQ(teo,u)}</b></div>${inp('q','Lo que contaste ('+u+')','')}<div style="font-size:12px;color:var(--text3)">Se guarda un movimiento por la diferencia y se muestra la desviación contra el teórico.</div>`
     :tipo==='merma'?`${inp('q','Cantidad que se tiró ('+u+')','')}<div class="inp-group"><label class="lbl">Motivo</label><input type="text" id="im_motivo" placeholder="Caducó, se quemó, se cayó…"></div>`
     :inp('lt','Lead time (días que tarda en llegar)',pr.lt)+inp('seg','Días de seguridad',pr.seg)+inp('max','Nivel máximo (días de consumo)',pr.max)+inp('vida','Vida útil (días) · tope por caducidad',pr.vida,'sin tope')+inp('manual',`Consumo diario manual (${u}) · respaldo con menos de 3 días de ventas`,pr.manual,'—');
-  document.getElementById('invMovBtn').textContent='Guardar';
+  document.getElementById('invMovBtn').textContent='Registrar';
   openM('mInvMov');
 }
 async function invMovConfirmar(){
@@ -5138,7 +5139,7 @@ function chkEditorHtml(){
     <button class="btn btn-outline btn-sm" onclick="chkEditMover(${i},1)" ${i===_chkEdit.length-1?'disabled':''}>↓</button>
     <button class="btn btn-rojo btn-sm" onclick="chkEditQuitar(${i})">Quitar</button></div>`).join('')}
   <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><input type="text" id="chkNuevo" placeholder="Nuevo punto" style="flex:1;min-width:180px"><button class="btn btn-outline btn-sm" onclick="chkEditAgregar()">Agregar</button></div>
-  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-verde" onclick="chkEditGuardar()">Guardar checklist</button><button class="btn btn-outline" onclick="chkEditCancelar()">Cancelar</button></div>`;
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-verde" onclick="chkEditGuardar()">Listo</button></div><div class="auto-nota">Los cambios se guardan solos. Un punto vacío no se guarda hasta que le escribas algo.</div>`;
 }
 function renderCheck(){
   const el=document.getElementById('checkRoot'); if(!el) return;
@@ -5178,29 +5179,34 @@ function chkEditAbrir(){
   _chkEdit=chkItems(_chkFase).map(i=>({k:i.k,t:i.t})); renderCheck();
 }
 function chkEditCancelar(){ _chkEdit=null; renderCheck(); }
-function chkEditTxt(i,v){ if(_chkEdit&&_chkEdit[i]) _chkEdit[i].t=v; }
+function chkEditTxt(i,v){ if(_chkEdit&&_chkEdit[i]) _chkEdit[i].t=v; chkEditAuto(); }
+function chkEditAuto(){ autoGuardar('chk',()=>chkEditGuardar(true),1000); }
 function chkEditMover(i,d){
   const j=i+d; if(!_chkEdit||j<0||j>=_chkEdit.length) return;
-  [_chkEdit[i],_chkEdit[j]]=[_chkEdit[j],_chkEdit[i]]; renderCheck();
+  [_chkEdit[i],_chkEdit[j]]=[_chkEdit[j],_chkEdit[i]]; renderCheck(); chkEditAuto();
 }
-function chkEditQuitar(i){ if(_chkEdit){ _chkEdit.splice(i,1); renderCheck(); } }
+function chkEditQuitar(i){ if(_chkEdit){ _chkEdit.splice(i,1); renderCheck(); chkEditAuto(); } }
 function chkEditAgregar(){
   const t=(document.getElementById('chkNuevo')?.value||'').trim();
   if(!t) return showToast('Escribe el punto.');
-  _chkEdit.push({k:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t}); renderCheck();
+  _chkEdit.push({k:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t}); renderCheck(); chkEditAuto();
 }
-async function chkEditGuardar(){
+// auto=true: guardado automático mientras editas (no cierra el editor ni redibuja); sin auto: botón "Listo"
+async function chkEditGuardar(auto){
+  clearTimeout(_autoT.chk);
+  if(!_chkEdit) return;
   if(S.activeUser!=='Andres') return showToast('Solo Andres edita la checklist.');
   const sb=getSB(); if(!sb) return showToast('Sin conexión.');
   const lista=(_chkEdit||[]).map(x=>({k:x.k,t:(x.t||'').trim()}));
-  if(!lista.length) return showToast('La checklist no puede quedar vacía.');
-  if(lista.some(x=>!x.t)) return showToast('Hay puntos vacíos.');
+  if(!lista.length){ if(!auto) showToast('La checklist no puede quedar vacía.'); return; }
+  if(lista.some(x=>!x.t)){ if(!auto) showToast('Hay puntos vacíos.'); return; }
   const quitados=chkItems(_chkFase).filter(i=>!lista.some(x=>x.k===i.k));
   const filas=[
     ...lista.map((x,i)=>({fase:_chkFase,clave:x.k,texto:x.t,orden:i+1,activo:true,actualizado_por:S.activeUser})),
     ...quitados.map(x=>({fase:_chkFase,clave:x.k,texto:x.t,orden:0,activo:false,actualizado_por:S.activeUser}))];
   const {error}=await sb.from('fondo_checklist_items').upsert(filas,{onConflict:'fase,clave'});
   if(error) return showToast('No se pudo guardar: '+error.message);
+  if(auto){ showToast('Guardado ✓'); return; }
   _chkEdit=null; await loadChecklist(); renderCheck(); showToast('Checklist guardada.');
 }
 async function chkSet(item,estado){
@@ -5337,7 +5343,6 @@ function filasInsumos(keys,esAndres){
     const edit=esAndres?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
         <input type="number" step="0.01" min="0" placeholder="$/${u}" value="${pm?pm.precio:''}" id="pm_${id}" style="width:110px">
         <input type="text" placeholder="Nota (opcional)" value="${costoEsc(pm?pm.nota:'')}" id="pmn_${id}" style="flex:1;min-width:120px">
-        <button class="btn btn-verde btn-sm" onclick="guardarPrecioManualUI('${id}')">Guardar</button>
         ${pm?`<button class="btn btn-outline btn-sm" onclick="quitarPrecioManualUI('${id}')">Quitar manual</button>`:''}</div>`:'';
     return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-weight:700;color:var(--crema)">${costoEsc(insName(id))} <span style="font-weight:500;color:var(--text3);font-size:12px">· $/${u}</span></span><span>${origenBadge(id)}${al?` <span class="tag tag-warn">Manual ${al.pct>0?'+':''}${al.pct.toFixed(0)}% vs real</span>`:''}</span></div>
@@ -5441,13 +5446,33 @@ function papasCostosCard(esAndres,bru){
   </div>`;
 }
 function setCostoPrecioVenta(k,pl,val){ saveSalePriceField(k,pl,val); renderCostos(); }
-async function guardarPrecioManualUI(id){
-  const p=parseFloat(document.getElementById('pm_'+id)?.value);
-  if(!(p>0)){ showToast('Escribe un precio mayor a 0.'); return; }
-  const res=await setPrecioManual(id,p,(document.getElementById('pmn_'+id)?.value||'').trim());
-  if(!res.ok){ showToast(res.msg); return; }
-  saveS(); renderCostos(); showToast('Precio manual guardado.');
+// Se guarda solo al dejar de escribir (auto=true: no redibuja, para no quitarte el cursor)
+async function guardarPrecioManualUI(id,auto){
+  const el=document.getElementById('pm_'+id), p=parseFloat(el?.value), nota=(document.getElementById('pmn_'+id)?.value||'').trim();
+  if(!(p>0)){ if(!auto) showToast('Escribe un precio mayor a 0.'); return false; }
+  const pm=(S.preciosManual||{})[id]; if(auto&&pm&&+pm.precio===p&&(pm.nota||'')===nota) return true;   // sin cambios
+  const res=await setPrecioManual(id,p,nota);
+  if(!res.ok){ showToast(res.msg); return false; }
+  saveS(); if(auto){ if(el){ el.classList.remove('m-saved'); void el.offsetWidth; el.classList.add('m-saved'); } showToast('Guardado ✓'); } else { renderCostos(); showToast('Precio manual guardado.'); }
+  return true;
 }
+// ----- Guardado automático: sin botones "Guardar". Espera a que dejes de escribir y avisa "Guardado ✓" -----
+const _autoT={};
+function autoGuardar(clave,fn,ms){ clearTimeout(_autoT[clave]); _autoT[clave]=setTimeout(fn,ms||700); }
+document.addEventListener('input',e=>{
+  const id=(e.target&&e.target.id)||'';
+  if(/^cfg(Critico|Bajo|Medio|Ok)$/.test(id)) autoGuardar('niveles',saveAlertLevels);
+  else if(/^cfgIns(Critico|Bajo|Medio|Ok)$/.test(id)) autoGuardar('nivelesIns',saveInsAlertLevels);
+  else if(id.startsWith('equiv_')) autoGuardar('equiv',saveEquiv);
+  else if(/^pmn?_/.test(id)){ const k=id.replace(/^pmn?_/,''); autoGuardar('pm_'+k,()=>guardarPrecioManualUI(k,true),900); }
+});
+// Al salir del renglón de un precio manual: guarda lo pendiente y actualiza los costos en pantalla
+document.addEventListener('focusout',e=>{
+  const id=(e.target&&e.target.id)||''; if(!/^pmn?_/.test(id)) return;
+  const k=id.replace(/^pmn?_/,''), rt=e.relatedTarget; if(rt&&(rt.id==='pm_'+k||rt.id==='pmn_'+k)) return;
+  clearTimeout(_autoT['pm_'+k]);
+  setTimeout(async()=>{ const a=document.activeElement; if(a&&/^pmn?_/.test(a.id||'')) return; if(await guardarPrecioManualUI(k,true)) renderCostos(); },250);
+});
 async function quitarPrecioManualUI(id){
   const res=await quitarPrecioManual(id);
   if(!res.ok){ showToast(res.msg); return; }
@@ -6801,7 +6826,7 @@ function saveAlertLevels(){
     medio:parseFloat(document.getElementById('cfgMedio').value)||3000,
     ok:parseFloat(document.getElementById('cfgOk').value)||5000,
   };
-  saveS();showToast('✓ Niveles de alerta guardados');
+  saveS();showToast('Guardado ✓');
   renderDash();updateAlertPill();
 }
 
@@ -6812,7 +6837,7 @@ function saveInsAlertLevels(){
     medio:parseFloat(document.getElementById('cfgInsMedio').value)||1000,
     ok:parseFloat(document.getElementById('cfgInsOk').value)||2000,
   };
-  saveS();showToast('✓ Niveles de insumos guardados');
+  saveS();showToast('Guardado ✓');
 }
 
 function saveEquiv(){
@@ -6820,7 +6845,7 @@ function saveEquiv(){
     const val=parseFloat(document.getElementById('equiv_'+p.id)?.value)||0;
     S.equiv[p.id]=val;
   });
-  saveS();showToast('✓ Equivalencias guardadas');
+  saveS();showToast('Guardado ✓');
 }
 
 async function confirmInsEntrada(){
