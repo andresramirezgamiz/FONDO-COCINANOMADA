@@ -688,6 +688,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 .cot-cond summary{cursor:pointer;font-weight:700;color:var(--crema);min-height:44px;display:flex;align-items:center}
 .cot-ta{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font-family:var(--sans);font-size:16px;line-height:1.45;padding:12px 13px;resize:vertical}
 .cot-paper{border-radius:14px;overflow:hidden;margin-bottom:10px;box-shadow:0 14px 34px -18px rgba(0,0,0,.9)}
+.dv-t{width:100%;border-collapse:collapse;font-size:13px;min-width:470px}.dv-t th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);text-align:right;padding:6px 6px;font-weight:700}.dv-t td{text-align:right;padding:9px 6px;border-top:1px solid var(--border);color:var(--text2);white-space:nowrap}.dv-t th:first-child,.dv-t td:first-child{text-align:left;color:var(--crema);font-weight:600}
 .auto-nota{font-size:12px;color:var(--text3);margin-top:8px;display:flex;align-items:center;gap:6px}.auto-nota::before{content:'✓';color:var(--verde-light);font-weight:700}
 .cot-g{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:14px 0 2px}
 .cot-chk{display:flex;align-items:center;gap:12px;min-height:48px;font-size:14px;color:var(--crema);cursor:pointer}
@@ -1355,7 +1356,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 <div class="overlay" id="mImport">
 <div class="modal">
   <div class="modal-title">Importar ventas <button class="modal-close" onclick="closeM('mImport')">✕</button></div>
-  <p style="font-size:12.5px;color:var(--text2);line-height:1.5;margin-bottom:10px">Sube el reporte en CSV de Uber Eats o Rappi. Revisa la vista previa y confirma. Solo se guardan producto, cantidad, fecha, folio, total y comisión: nunca nombre, teléfono ni dirección del cliente. Subir el mismo archivo dos veces no duplica ventas.</p>
+  <p style="font-size:12.5px;color:var(--text2);line-height:1.5;margin-bottom:10px">Sube el reporte (CSV o Excel) de Uber Eats, Rappi o DiDi Food. Revisa la vista previa y confirma. Solo se guardan producto, cantidad, fecha, folio, total y comisión: nunca nombre, teléfono ni dirección del cliente. Subir el mismo archivo dos veces no duplica ventas.</p>
   <input type="file" id="importFile" accept=".csv,.xlsx,.xls,text/csv" onchange="importLeerArchivo(this)">
   <div id="importPreview" style="margin-top:12px"></div>
   <div class="btn-row">
@@ -5858,6 +5859,10 @@ const IMPORT_DEF={
   // TODO Andres: columnas de Rappi por confirmar con un reporte que traiga productos (el de órdenes solo trae totales)
   rappi:{plat:'rappi',n:'Rappi',firma:['Orden','Total'],ok:['terminada','entregada','finalizada'],
     cols:{folio:'Orden',fecha:'Fecha creación',hora:'',producto:'Producto',cantidad:'Cantidad',total:'Total',comision:'Comisión',estado:'Estado',precio:''}},
+  // TODO Andres: Didi sin reporte de muestra. Los nombres de columna son supuestos: se eligen a mano en la vista previa
+  // la primera vez y quedan guardados (importCfg). No se detecta sola: hay que elegir "DiDi Food" en Plataforma.
+  didi:{plat:'didi',n:'DiDi Food',firma:['__sin_muestra_de_didi__'],ok:['completado','completada','entregado','entregada','finalizado','finalizada'],
+    cols:{folio:'ID del pedido',fecha:'Fecha',hora:'Hora',producto:'Producto',cantidad:'Cantidad',total:'Total',comision:'Comisión',estado:'Estado',precio:''}},
 };
 const IMPORT_CAMPOS=[['folio','Folio del pedido'],['fecha','Fecha'],['hora','Hora'],['producto','Producto'],['cantidad','Cantidad'],['total','Total'],['comision','Comisión'],['estado','Estado'],['precio','Precio unitario']];
 // Nombre del producto en la plataforma (sin acentos, minúsculas) → producto de FONDO
@@ -7385,10 +7390,10 @@ function dvRec(v){
   if(DV.bag!=='all'){
     const q=items[DV.bag]||0; if(!(q>0)) return null;
     const bruto=q*getSalePrice(DV.bag,v.plat);
-    return {ts:v.ts,hr,plat:v.plat,bruto,comision:bruto*getCommission(v.plat),costo:q*baguetteCost(DV.bag),bags:{[DV.bag]:q},papas:0};
+    return {v,ts:v.ts,hr,plat:v.plat,bruto,comision:bruto*getCommission(v.plat),costo:q*baguetteCost(DV.bag),bags:{[DV.bag]:q},papas:0};
   }
   const bags={}; bagKeys.forEach(k=>{ bags[k]=items[k]; });
-  return {ts:v.ts,hr,plat:v.plat,bruto:+v.bruto||0,comision:+v.comision||0,costo:+v.costo||0,bags,papas};
+  return {v,ts:v.ts,hr,plat:v.plat,bruto:+v.bruto||0,comision:+v.comision||0,costo:+v.costo||0,bags,papas};
 }
 function dvAgg(recs){
   const A={n:recs.length,bruto:0,comision:0,costo:0,papas:0,day:{},plat:{},bag:{},hour:new Array(24).fill(0)};
@@ -7452,7 +7457,7 @@ function renderDashSales(){
   const pk=Object.keys(A.plat).sort((a,b)=>A.plat[b].bruto-A.plat[a].bruto); const pm=Math.max(...pk.map(k=>A.plat[k].bruto),1);
   h+=`<div class="ch-t">Por canal · ventas y utilidad</div>`+pk.map(k=>{
     const P=A.plat[k], pl=plats.find(x=>x.k===k)||{n:k,color:'#c9a24b'}, u=dvUtil(P), m=P.bruto>0?u/P.bruto*100:0;
-    return `<div class="hrow"><div class="nm"><i style="background:${pl.color||'#c9a24b'}"></i>${pl.n}</div><div class="tr"><u style="width:${(P.bruto/pm*100).toFixed(0)}%;background:${pl.color||'#c9a24b'}"></u></div><div class="vl">${fmtM(P.bruto,0)}<small style="color:${marginColor(m)}">util ${fmtM(u,0)} · ${m.toFixed(0)}%</small></div></div>`; }).join('');
+    return `<div class="hrow"><div class="nm"><i style="background:${pl.color||'#c9a24b'}"></i>${pl.n}</div><div class="tr"><u style="width:${(P.bruto/pm*100).toFixed(0)}%;background:${pl.color||'#c9a24b'}"></u></div><div class="vl">${fmtM(P.bruto,0)}<small style="color:${marginColor(m)}">util ${fmtM(u,0)} · ${m.toFixed(0)}%</small>${dvComReal(k,P)}</div></div>`; }).join('');
   // Mezcla de baguettes
   const bk=Object.keys(A.bag).sort((a,b)=>A.bag[b]-A.bag[a]); const bt=bk.reduce((s,k)=>s+A.bag[k],0)||1, bm=Math.max(...bk.map(k=>A.bag[k]),1);
   h+=`<div class="ch-t">Mezcla de baguettes</div>`+(bk.length?bk.map(k=>`<div class="hrow"><div class="nm">${BAG_NAMES[k]||k}</div><div class="tr"><u style="width:${(A.bag[k]/bm*100).toFixed(0)}%;background:var(--dorado)"></u></div><div class="vl">${A.bag[k]}<small>${(A.bag[k]/bt*100).toFixed(0)}%</small></div></div>`).join(''):'<div class="empty-note" style="padding:8px">Sin baguettes en este filtro.</div>');
@@ -7461,6 +7466,7 @@ function renderDashSales(){
   h+=`<div class="ch-t">Horas pico</div><div class="bars" style="height:70px" role="img" aria-label="Pedidos por hora">${A.hour.map((n,i)=>`<div class="bc" title="${i}:00 · ${n} pedidos"><i style="height:${n?Math.max(6,n/hm*100).toFixed(0):2}%;background:${i===peak&&n?'var(--dorado)':'rgba(236,231,214,.3)'}"></i></div>`).join('')}</div>
   <div class="bar-lbl"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>11 pm</span></div>
   <div style="font-size:13px;color:var(--text2);margin-top:6px">Hora pico: <b style="color:var(--crema)">${peak%12||12} ${peak<12?'am':'pm'}</b> (${hm} ${hm===1?'pedido':'pedidos'}).</div>`;
+  h+=dvSemanaHtml(cur)+dvMargenBagHtml(cur);
   h+=`<div class="ch-t">Papas extra</div><div style="font-size:13.5px;color:var(--text2)"><b style="color:var(--crema);font-family:var(--serif);font-size:20px">${(A.papas/A.n).toFixed(2)}</b> por pedido · ${fmtN(A.papas,0)} en total</div>`;
   // Punto de equilibrio: activación de Uber
   const f=finCfg(), up=plats.find(p=>p.k==='uber');
@@ -7468,7 +7474,70 @@ function renderDashSales(){
     const ub=(S.ventas||[]).filter(v=>v&&v.plat==='uber'), ut=ub.reduce((s,v)=>s+(+v.utilidad||0),0), pc=Math.min(100,Math.max(0,ut/f.activUber*100));
     h+=`<div class="ch-t">Activación de Uber Eats (${fmtM(f.activUber,0)})</div><div class="prog" role="progressbar" aria-valuenow="${pc.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><u style="width:${pc.toFixed(0)}%"></u></div><div style="font-size:13px;color:var(--text2)">${ut>=f.activUber?'Recuperada.':`Llevas ${fmtM(Math.max(0,ut),0)} de utilidad en Uber (${pc.toFixed(0)}%). Faltan ${fmtM(f.activUber-Math.max(0,ut),0)}.`}</div>`;
   }
+  h+=`<div class="ch-t">Mermas del periodo</div><div id="dvMermas"><div class="empty-note" style="padding:8px">Cargando…</div></div>`+dvStockHtml();
   el.innerHTML=h;
+  dvMermas(R_);
+}
+// Comisión que de verdad cobró la plataforma (según los reportes importados) contra la que está en Configuración
+function dvComReal(plat,P){
+  if(!(P.bruto>0)||DV.bag!=='all') return '';
+  const real=P.comision/P.bruto*100, cfg=getCommission(plat)*100, dif=real-cfg;
+  if(Math.abs(dif)<1.5) return `<small>comisión ${real.toFixed(0)}%</small>`;
+  return `<small style="color:#ffcc44">comisión real ${real.toFixed(1)}% · configurada ${cfg.toFixed(0)}%</small>`;
+}
+// Ventas y pedidos por día de la semana (promedio por día con ventas)
+function dvSemanaHtml(recs){
+  const D=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], a=D.map(()=>({bruto:0,n:0,dias:new Set()}));
+  recs.forEach(r=>{ const d=new Date(r.ts), i=(d.getDay()+6)%7; a[i].bruto+=r.bruto; a[i].n++; a[i].dias.add(d.toDateString()); });
+  const prom=a.map(x=>x.dias.size?x.bruto/x.dias.size:0), mx=Math.max(...prom,1), mejor=prom.indexOf(Math.max(...prom));
+  return `<div class="ch-t">Por día de la semana · promedio por día</div>`+a.map((x,i)=>`<div class="hrow"><div class="nm">${D[i]}</div><div class="tr"><u style="width:${(prom[i]/mx*100).toFixed(0)}%;background:${i===mejor&&prom[i]>0?'var(--dorado)':'rgba(236,231,214,.3)'}"></u></div><div class="vl">${x.n?fmtM(prom[i],0):'—'}<small>${x.n?(x.n/x.dias.size).toFixed(1)+' pedidos/día':'sin ventas'}</small></div></div>`).join('');
+}
+// Margen real por baguette: ingreso según lo cobrado en cada pedido, comisión real del pedido y costo actual de la ficha
+function dvMargenBag(recs){
+  const B={};
+  recs.forEach(r=>{
+    const v=r.v||{}, bruto=r.bruto||0, ks=Object.keys(r.bags||{}); if(!ks.length||!(bruto>0)) return;
+    const val=k=>r.bags[k]*getSalePrice(k,r.plat), lista=ks.reduce((s,k)=>s+val(k),0), f=lista>bruto?bruto/lista:1;   // si hubo promoción, se reparte
+    ks.forEach(k=>{ const ing=val(k)*f, o=B[k]||(B[k]={q:0,ing:0,com:0,costo:0}); o.q+=r.bags[k]; o.ing+=ing; o.com+=(r.comision||0)*ing/bruto; o.costo+=r.bags[k]*baguetteCost(k); });
+  });
+  return B;
+}
+function dvMargenBagHtml(recs){
+  const B=dvMargenBag(recs), ks=Object.keys(B).sort((a,b)=>B[b].q-B[a].q); if(!ks.length) return '';
+  const bruta=finMode()==='bruta';
+  return `<div class="ch-t">Margen real por baguette</div><div style="overflow-x:auto"><table class="dv-t"><thead><tr><th>Baguette</th><th>Pzas</th><th>Utilidad c/u</th><th>Margen</th><th>Precio</th><th>Comisión</th><th>Costo</th></tr></thead><tbody>${ks.map(k=>{
+    const o=B[k], u=(o.ing-(bruta?0:o.com)-o.costo)/o.q, m=o.ing>0?(o.ing-(bruta?0:o.com)-o.costo)/o.ing*100:0;
+    return `<tr><td>${BAG_NAMES[k]||k}</td><td>${o.q}</td><td><b style="color:${marginColor(m)}">${fmtM(u,0)}</b></td><td style="color:${marginColor(m)}">${m.toFixed(0)}%</td><td>${fmtM(o.ing/o.q,0)}</td><td>${fmtM(o.com/o.q,0)}</td><td>${fmtM(o.costo/o.q,0)}</td></tr>`; }).join('')}</tbody></table></div>
+    <div style="font-size:11.5px;color:var(--text3);margin-top:6px;line-height:1.45">Ingreso y comisión salen de lo cobrado en cada pedido; el costo es el de la ficha de hoy${bruta?' (modo utilidad bruta: sin restar comisión)':''}.</div>`;
+}
+// Mermas registradas en el periodo (insumos tirados), con su costo
+let _dvMermaKey='', _dvMermaRows=null;
+async function dvMermas(R_){
+  const pinta=()=>{ const el=document.getElementById('dvMermas'); if(!el) return;
+    if(!_ledger){ el.innerHTML='<div class="empty-note" style="padding:8px">Las mermas se registran en Insumos → un insumo → Merma. Aún no hay movimientos en la nube.</div>'; return; }
+    const rows=_dvMermaRows||[]; if(!rows.length){ el.innerHTML='<div style="font-size:13.5px;color:var(--text2)">Sin mermas registradas en este periodo.</div>'; return; }
+    const por={}; rows.forEach(r=>{ const o=por[r.insumo_id]||(por[r.insumo_id]={q:0,costo:0,motivos:new Set()}); const q=Math.abs(+r.cantidad||0); o.q+=q; o.costo+=q*insFifoPrecio(r.insumo_id)/pdiv(r.insumo_id); if(r.referencia) o.motivos.add(r.referencia); });
+    const ks=Object.keys(por).sort((a,b)=>por[b].costo-por[a].costo), tot=ks.reduce((s,k)=>s+por[k].costo,0), mx=Math.max(...ks.map(k=>por[k].costo),1);
+    el.innerHTML=`<div style="font-size:13.5px;color:var(--text2);margin-bottom:6px"><b style="color:#ff9999;font-family:var(--serif);font-size:20px">${fmtM(tot,0)}</b> tirados en ${rows.length} registro${rows.length===1?'':'s'}</div>`+ks.slice(0,6).map(k=>`<div class="hrow"><div class="nm">${costoEsc(insName(k))}</div><div class="tr"><u style="width:${(por[k].costo/mx*100).toFixed(0)}%;background:#c95a5a"></u></div><div class="vl">${fmtM(por[k].costo,0)}<small>${fmtQ(por[k].q,unitOfIns(k))}${por[k].motivos.size?' · '+costoEsc([...por[k].motivos].slice(0,2).join(', ')):''}</small></div></div>`).join(''); };
+  const key=R_.start.toISOString()+'|'+R_.end.toISOString();
+  if(key===_dvMermaKey&&_dvMermaRows){ pinta(); return; }
+  const sb=getSB(); if(!sb||!_ledger){ _dvMermaRows=[]; pinta(); return; }
+  try{ const {data,error}=await sb.from('fondo_movimientos').select('fecha,insumo_id,cantidad,referencia').eq('tipo','merma').gte('fecha',R_.start.toISOString()).lte('fecha',R_.end.toISOString()).limit(500);
+    if(!error){ _dvMermaRows=data||[]; _dvMermaKey=key; } else _dvMermaRows=[]; }catch(e){ _dvMermaRows=[]; }
+  pinta();
+}
+// Stock bajo: insumos en rojo o amarillo (punto de reorden) y producto final en nivel crítico o bajo
+function dvStockHtml(){
+  let ins=[]; try{ ins=filasReorden().filter(f=>f.sem==='rojo'||f.sem==='amarillo'); }catch(e){}
+  const prod=INV.filter(p=>prodIsActive(p.id)).map(p=>({p,st:S.inv[p.id]||0,lv:getLevel(S.inv[p.id]||0,S.levels)})).filter(x=>x.lv.lbl==='CRÍTICO'||x.lv.lbl==='BAJO');
+  const rojos=ins.filter(f=>f.sem==='rojo');
+  const fila=(n,det,color)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13.5px"><span style="color:var(--crema)"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${color};margin-right:8px"></i>${costoEsc(n)}</span><span style="color:var(--text2);white-space:nowrap">${det}</span></div>`;
+  return `<div class="ch-t">Stock bajo</div>`+((ins.length||prod.length)?
+    `<div style="font-size:13.5px;color:var(--text2);margin-bottom:4px"><b style="color:${rojos.length?'#ff9999':'var(--dorado-light)'};font-family:var(--serif);font-size:20px">${ins.length}</b> insumo${ins.length===1?'':'s'} por pedir${rojos.length?` (${rojos.length} en rojo)`:''} · <b style="color:var(--crema)">${prod.length}</b> producto${prod.length===1?'':'s'} final${prod.length===1?'':'es'} bajo${prod.length===1?'':'s'}</div>`
+    +ins.sort((a,b)=>(a.sem==='rojo'?0:1)-(b.sem==='rojo'?0:1)||a.cob-b.cob).slice(0,6).map(f=>fila(f.n,`${fmtQ(f.stock,f.u)} · ${isFinite(f.cob)?f.cob.toFixed(1)+' días':'—'}`,f.sem==='rojo'?'#ff7a7a':'#e4c578')).join('')
+    +prod.slice(0,6).map(x=>fila(x.p.n,fmtQ(x.st,x.p.u),'#f0a068')).join('')
+    +`<button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="openTab('insumos')">Ver punto de reorden</button>`
+    :'<div style="font-size:13.5px;color:var(--text2)">Todo en verde: nada por pedir hoy.</div>');
 }
 
 // ================================================================
