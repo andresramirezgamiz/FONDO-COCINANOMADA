@@ -1,0 +1,12 @@
+{
+  "name": "fondo-pruebas",
+  "private": true,
+  "description": "Pruebas automáticas de la app FONDO (solo desarrollo; la app publicada es index.html y no usa nada de esto)",
+  "scripts": {
+    "test": "playwright test",
+    "capturas": "playwright test capturas"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

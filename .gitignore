@@ -11,3 +11,9 @@ index.backup.html
 *.jpeg
 *.jpg
 *.gif
+
+# Pruebas (solo desarrollo)
+node_modules/
+tests/capturas/
+test-results/
+playwright-report/
