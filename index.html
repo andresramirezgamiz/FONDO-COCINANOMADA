@@ -2022,10 +2022,10 @@ const INSUMOS = [
   {id:'vodka',n:'Vodka',cat:'Abarrotes',precio:280},
   // Col lombarda con manzana (PULLED PORK) · TODO Andres: precios por capturar
   {id:'col_lombarda',n:'Col Lombarda (morada)',cat:'Vegetales',precio:24},   // $36 la pieza de ~1.5 kg (nov 2026)
-  {id:'manzana_verde',n:'Manzana Verde',cat:'Vegetales',precio:0},
+  {id:'manzana_verde',n:'Manzana Verde',cat:'Vegetales',precio:58},   // $58/kg (nov 2026)
   {id:'aceite_canola',n:'Aceite de Canola',cat:'Abarrotes',precio:27.8},   // $27.80 por litro (nov 2026)
   {id:'vino_tinto',n:'Vino Tinto',cat:'Abarrotes',precio:61},   // $61 por litro (nov 2026; confirmar si es por botella de 750 ml)
-  {id:'jugo_manzana',n:'Jugo de Manzana',cat:'Abarrotes',precio:0},
+  {id:'jugo_manzana',n:'Jugo de Manzana',cat:'Abarrotes',precio:25},   // $25 por litro (nov 2026)
   // Empaque por pieza que va en la composición de cada baguette
   {id:'contenedor',n:'Contenedor de paquete',cat:'Empaque',precio:0.80},
   {id:'bolsa_papas',n:'Bolsa de papas',cat:'Empaque',precio:1.6},   // $1.60 por pieza (nov 2026)
@@ -2475,6 +2475,8 @@ async function initSB(){
     if(_cloudFinVer<10&&S.activeUser==='Andres'){ S.fin={...finCfg(),ver:10}; saveS(); _cloudFinVer=10; saveCfgToDB('fin',S.fin); setPrecioManual('col_lombarda',24,'$36 la pieza de ~1.5 kg (nov 2026)'); setPrecioManual('aceite_canola',27.8,'$27.80 por litro (nov 2026)'); }
     // v11 (30 nov 2026): semilla de mostaza $170/kg y vino tinto $61/L
     if(_cloudFinVer<11&&S.activeUser==='Andres'){ S.fin={...finCfg(),ver:11}; saveS(); _cloudFinVer=11; saveCfgToDB('fin',S.fin); setPrecioManual('semilla_mostaza',170,'$170 el kilo (nov 2026)'); setPrecioManual('vino_tinto',61,'$61 por litro (nov 2026)'); }
+    // v12 (30 nov 2026): manzana verde $58/kg y jugo de manzana $25/L
+    if(_cloudFinVer<12&&S.activeUser==='Andres'){ S.fin={...finCfg(),ver:12}; saveS(); _cloudFinVer=12; saveCfgToDB('fin',S.fin); setPrecioManual('manzana_verde',58,'$58 el kilo (nov 2026)'); setPrecioManual('jugo_manzana',25,'$25 por litro (nov 2026)'); }
     // Ventas — resiliente si la tabla no existe. Primero se reintentan las que no se pudieron subir.
     try{
       await subirVentasPend();
