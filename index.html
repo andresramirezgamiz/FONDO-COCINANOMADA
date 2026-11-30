@@ -1558,21 +1558,21 @@ const R = {
   },
   
 vodka:{
-    name:'VODKA — Pollo Empanizado (Corn Flakes)',cat:'proteina',tiempo:'20min',rendPct:.90,invId:'pollo',
+    name:'VODKA — Pollo Empanizado (Corn Flakes)',cat:'proteina',tiempo:'20min',rendPct:.90,rindeG:600,invId:'pollo',   // misma receta que polloempanizado
     ing:[
-      {k:'pechuga_pollo',n:'Pechuga de pollo',a:120,u:'g'},
-      {k:'corn_flakes',n:'Corn flakes triturados (1 taza+)',a:45,u:'g'},
-      {k:'harina',n:'Harina (1/4 taza)',a:30,u:'g'},
-      {k:'huevo',n:'Huevo',a:50,u:'g'},
-      {k:'agua_mineral',n:'Agua mineral',a:30,u:'ml'},
-      {k:'crema_batir',n:'Crema para batir',a:25,u:'ml'},
-      {k:'sal',n:'Sal',a:2,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:1,u:'g'},
-      {k:'aceite_freir',n:'Aceite para freír',a:200,u:'ml'},
+      {k:'pechuga_pollo',n:'Pechuga de pollo sin hueso',a:600,u:'g'},
+      {k:'corn_flakes',n:'Corn flakes triturados',a:60,u:'g'},
+      {k:'harina',n:'Harina',a:30,u:'g'},
+      {k:'huevo',n:'Huevo (2 piezas)',a:100,u:'g'},
+      {k:'agua_mineral',n:'Agua mineral (un chorrito)',a:30,u:'ml'},
+      {k:'crema_batir',n:'Crema para batir',a:40,u:'ml'},
+      {k:'sal',n:'Sal',a:10,u:'g'},
+      {k:'pimienta',n:'Pimienta',a:5,u:'g'},
+      {k:'aceite_freir',n:'Aceite canola/soya (para freír)',a:200,u:'ml'},
     ],
     steps:[
       {t:'Estandarizar grosor',x:'Verificar que cada pechuga de <span class="sq">{pechuga_pollo}</span> tenga grosor uniforme de ~1.5cm. Si es más gruesa, aplanar con mallet.',timer:null,ck:null,tip:'Grosor uniforme = cocción pareja. Pechugas de distinto grosor se queman por fuera antes de cocinarse adentro.'},
-      {t:'Triturar los corn flakes',x:'Triturar <span class="sq">{corn_flakes} de corn flakes</span> (una taza o más) hasta hojuelas irregulares — <strong>no polvo</strong>.',timer:null,ck:'Migas gruesas irregulares. Si queda polvo, pierde el crunch.',tip:'Tritúralos en bolsa con rodillo. Los trozos irregulares dan la textura.'},
+      {t:'Triturar los corn flakes',x:'Triturar <span class="sq">{corn_flakes} de corn flakes</span> hasta hojuelas irregulares — <strong>no polvo</strong>.',timer:null,ck:'Migas gruesas irregulares. Si queda polvo, pierde el crunch.',tip:'Tritúralos en bolsa con rodillo. Los trozos irregulares dan la textura.'},
       {t:'Preparar la mezcla húmeda',x:'Batir <span class="sq">{huevo} de huevo</span> con <span class="sq">{agua_mineral} de agua mineral</span> y <span class="sq">{crema_batir} de crema para batir</span>. Sazonar con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>.',timer:null,ck:'Mezcla homogénea y ligeramente espumosa.',tip:'El agua mineral aligera el empanizado; la crema da riqueza y ayuda a que adhiera.'},
       {t:'Empanizar',x:'Pasar por <strong>harina</strong> (sacudir exceso) → <strong>mezcla húmeda</strong> → <strong>corn flakes</strong>, presionando firme para incrustar las hojuelas.',timer:null,ck:'Cobertura completa y gruesa, sin zonas descubiertas.',tip:'Presiona con la palma. Entre más cobertura, más crunch.'},
       {t:'Calentar aceite',x:'Calentar abundante aceite a <strong>~170°C</strong>. Está listo cuando unas migas burbujean activamente.',timer:null,ck:'Si humea, está demasiado caliente — bajar fuego.',tip:'Los corn flakes se doran más rápido que el pan molido. Vigila de cerca.'},
@@ -1885,24 +1885,26 @@ caldo:{
   },
   polloempanizado:{
     // Rendimiento medido por Andres (nov 2026): 1 kg de pechuga cruda queda en ~900 g cocida, pero ya empanizada pesa prácticamente lo mismo que cruda.
-    // Por eso rinde 120 g por cada 120 g de pechuga: huevo, agua y crema NO suman peso al producto.
-    name:'Pollo Empanizado (Corn Flakes)',cat:'proteina',tiempo:'20 min',rendPct:.90,rindeG:120,invId:'pollo',
+    // Por eso rinde 600 g por cada 600 g de pechuga: huevo, agua y crema NO suman peso al producto.
+    // Empanizado medido por Andres (30 nov 2026): 60 g de corn flakes, 2 huevos, 40 ml de crema y un chorrito de agua mineral
+    // alcanzan para ~600 g de pechuga o más. Harina sin dato nuevo: se deja la misma cantidad (30 g) para todo el lote.
+    name:'Pollo Empanizado (Corn Flakes)',cat:'proteina',tiempo:'20 min',rendPct:.90,rindeG:600,invId:'pollo',
     ing:[
-      {k:'pechuga_pollo',n:'Pechuga de pollo sin hueso',a:120,u:'g'},
-      {k:'corn_flakes',n:'Corn flakes triturados (1 taza+)',a:45,u:'g'},
-      {k:'harina',n:'Harina (1/4 taza)',a:30,u:'g'},
-      {k:'huevo',n:'Huevo',a:50,u:'g'},
-      {k:'agua_mineral',n:'Agua mineral',a:30,u:'ml'},
-      {k:'crema_batir',n:'Crema para batir',a:25,u:'ml'},
-      {k:'sal',n:'Sal',a:2,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:1,u:'g'},
+      {k:'pechuga_pollo',n:'Pechuga de pollo sin hueso',a:600,u:'g'},
+      {k:'corn_flakes',n:'Corn flakes triturados',a:60,u:'g'},
+      {k:'harina',n:'Harina',a:30,u:'g'},
+      {k:'huevo',n:'Huevo (2 piezas)',a:100,u:'g'},
+      {k:'agua_mineral',n:'Agua mineral (un chorrito)',a:30,u:'ml'},
+      {k:'crema_batir',n:'Crema para batir',a:40,u:'ml'},
+      {k:'sal',n:'Sal',a:10,u:'g'},
+      {k:'pimienta',n:'Pimienta',a:5,u:'g'},
       {k:'aceite_freir',n:'Aceite canola/soya (para freír)',a:200,u:'ml'},
     ],
     steps:[
       {t:'Estandarizar grosor',x:'Verificar que la pechuga tenga grosor uniforme de ~1.5cm. Si es más gruesa, aplanar con mallet o cuchillo.',timer:null,ck:null,tip:'Grosor uniforme = cocción pareja. Pechugas de distinto grosor se queman por fuera antes de cocinarse adentro.'},
-      {t:'Triturar los corn flakes',x:'Triturar <span class="sq">{corn_flakes} de corn flakes</span> (una taza o más) hasta obtener hojuelas irregulares — <strong>no polvo</strong>.',timer:null,ck:'Textura de migas gruesas irregulares. Si queda polvo, pierde el crunch característico.',tip:'Tritúralos en bolsa con rodillo para controlar el tamaño. Los trozos irregulares son los que dan la textura.'},
+      {t:'Triturar los corn flakes',x:'Triturar <span class="sq">{corn_flakes} de corn flakes</span> hasta obtener hojuelas irregulares — <strong>no polvo</strong>.',timer:null,ck:'Textura de migas gruesas irregulares. Si queda polvo, pierde el crunch característico.',tip:'Tritúralos en bolsa con rodillo para controlar el tamaño. Los trozos irregulares son los que dan la textura.'},
       {t:'Preparar la mezcla húmeda',x:'Batir <span class="sq">{huevo} de huevo</span> con <span class="sq">{agua_mineral} de agua mineral</span> y <span class="sq">{crema_batir} de crema para batir</span>. Sazonar con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>.',timer:null,ck:'Mezcla homogénea, ligeramente espumosa por el agua mineral.',tip:'El agua mineral aporta burbujas que hacen el empanizado más ligero y crujiente. La crema da riqueza y ayuda a que adhiera.'},
-      {t:'Montar la estación (3 bowls)',x:'Bowl 1: <span class="sq">{harina} de harina</span> (1/4 taza). Bowl 2: la mezcla húmeda. Bowl 3: los corn flakes triturados.',timer:null,ck:null,tip:null},
+      {t:'Montar la estación (3 bowls)',x:'Bowl 1: <span class="sq">{harina} de harina</span>. Bowl 2: la mezcla húmeda. Bowl 3: los corn flakes triturados.',timer:null,ck:null,tip:null},
       {t:'Empanizar',x:'Pasar la pechuga por <strong>harina</strong> (cubrir todo, sacudir exceso) → <strong>mezcla húmeda</strong> → <strong>corn flakes</strong>, presionando firme para que se adhieran bien por todos lados.',timer:null,ck:'Cobertura completa y gruesa de hojuelas, sin zonas descubiertas.',tip:'Presiona con la palma para incrustar las hojuelas. Entre más cobertura, más crunch.'},
       {t:'Calentar aceite',x:'Calentar aceite a <strong>~170°C</strong>. Verificar: agregar unas migas, si burbujean activamente está listo. Si humea, está muy caliente.',timer:null,ck:null,tip:'Los corn flakes se doran más rápido que el pan molido. Vigila de cerca y baja un poco la temperatura si es necesario.'},
       {t:'Freír hasta dorar',x:'Freír hasta dorado profundo, <strong>4-6 minutos</strong> según el grosor. No mover hasta que se suelte sola.',timer:5,ck:'Exterior dorado uniforme y muy crujiente. Interior completamente cocido sin partes rosas.',tip:'Si el exterior se quema antes de cocinarse por dentro, el aceite está muy caliente.'},
@@ -2024,7 +2026,7 @@ const INSUMOS = [
   {id:'col_lombarda',n:'Col Lombarda (morada)',cat:'Vegetales',precio:24},   // $36 la pieza de ~1.5 kg (nov 2026)
   {id:'manzana_verde',n:'Manzana Verde',cat:'Vegetales',precio:58},   // $58/kg (nov 2026)
   {id:'aceite_canola',n:'Aceite de Canola',cat:'Abarrotes',precio:27.8},   // $27.80 por litro (nov 2026)
-  {id:'vino_tinto',n:'Vino Tinto',cat:'Abarrotes',precio:61},   // $61 por litro (nov 2026; confirmar si es por botella de 750 ml)
+  {id:'vino_tinto',n:'Vino Tinto',cat:'Abarrotes',precio:61},   // $61 por litro (confirmado nov 2026)
   {id:'jugo_manzana',n:'Jugo de Manzana',cat:'Abarrotes',precio:25},   // $25 por litro (nov 2026)
   // Empaque por pieza que va en la composición de cada baguette
   {id:'contenedor',n:'Contenedor de paquete',cat:'Empaque',precio:0.80},
@@ -2094,8 +2096,8 @@ const RECIPE_INSUMOS = {
   roastbeef: [{id:'picana',ratio:1.0},{id:'sal',ratio:0.012},{id:'pimienta',ratio:0.003}],
   vaciosv: [{id:'vacio_raw',ratio:1.0},{id:'sal',ratio:0.012},{id:'pimienta',ratio:0.003}],
   pulledpork: [{id:'espaldilla',ratio:1.0},{id:'aceite_oliva',ratio:0.04},{id:'mostaza',ratio:0.036},{id:'sal',ratio:0.013},{id:'pimienta',ratio:0.003},{id:'cebolla_raw',ratio:0.18},{id:'zanahoria',ratio:0.14},{id:'apio',ratio:0.10},{id:'ajo',ratio:0.01},{id:'romero',ratio:0.01},{id:'laurel',ratio:0.01},{id:'vino_blanco',ratio:0.19},{id:'pure_tomate',ratio:0.11},{id:'caldo_pollo',ratio:0.76},{id:'vinagre_manzana',ratio:0.07},{id:'azucar_morena',ratio:0.09}],
-  vodka: recetaARatios('polloempanizado',{aceite_freir:null}).concat([{id:'aceite_freir',ratio:3/120}]),   // aceite: ~3 ml absorbidos por pieza (estimado)
-  polloempanizado: recetaARatios('polloempanizado',{aceite_freir:null}).concat([{id:'aceite_freir',ratio:3/120}]),   // aceite: ~3 ml absorbidos por pieza (estimado)
+  vodka: recetaARatios('polloempanizado',{aceite_freir:null}).concat([{id:'aceite_freir',ratio:3/120}]),   // aceite: ~3 ml absorbidos por cada 120 g de pechuga (estimado)
+  polloempanizado: recetaARatios('polloempanizado',{aceite_freir:null}).concat([{id:'aceite_freir',ratio:3/120}]),   // aceite: ~3 ml absorbidos por cada 120 g de pechuga (estimado)
 };
 
 // Equivalencias en gramos por baguette (editable desde Config)
@@ -4537,10 +4539,10 @@ function perGramoReceta(rk){
 function toInsBaseF(id,g){ const z=INS_PZA[id]; return (z&&z.eq>0)?g/z.eq:g; }   // como toInsBase, sin redondear
 // Extras que venden las plataformas. g:null = gramaje sin definir (TODO Andres): no se descuenta y se avisa.
 const VENTA_EXTRAS={
-  extra_mantequilla:{n:'Mantequilla Café de París (extra)',comps:[{id:'mantequillaentrecot',g:null}]},
-  extra_salsavodka:{n:'Salsa vodka (extra)',comps:[{id:'salsavodka',g:null}]},
-  papas_poivre:{n:'Papas con salsa Poivre',papas:'clasica',comps:[{id:'aupoivre',g:null}]},
-  papas_mantequilla:{n:'Papas con mantequilla Café de París',papas:'clasica',comps:[{id:'mantequillaentrecot',g:null}]},
+  extra_mantequilla:{n:'Mantequilla Café de París (extra)',comps:[{id:'mantequillaentrecot',g:40}]},
+  extra_salsavodka:{n:'Salsa vodka (extra)',comps:[{id:'salsavodka',g:50}]},
+  papas_poivre:{n:'Papas con salsa Poivre',papas:'clasica',comps:[{id:'aupoivre',g:50}]},
+  papas_mantequilla:{n:'Papas con mantequilla Café de París',papas:'clasica',comps:[{id:'mantequillaentrecot',g:40}]},
 };
 // Expande los productos de una venta:
 //   prod    = producto preparado que sale (vacío, salsas, mayos…): es lo que la venta descuenta del producto final
