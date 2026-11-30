@@ -688,6 +688,14 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 .cot-cond summary{cursor:pointer;font-weight:700;color:var(--crema);min-height:44px;display:flex;align-items:center}
 .cot-ta{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font-family:var(--sans);font-size:16px;line-height:1.45;padding:12px 13px;resize:vertical}
 .cot-paper{border-radius:14px;overflow:hidden;margin-bottom:10px;box-shadow:0 14px 34px -18px rgba(0,0,0,.9)}
+.chk-ds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chk-d{position:relative;text-align:left;min-height:86px;padding:12px 12px 10px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--sans);cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:transform .12s ease-out,border-color .2s,background .2s}
+.chk-d b{font-size:15px;color:var(--crema)}.chk-d span{font-size:11.5px;line-height:1.35}.chk-d em{font-style:normal;font-size:11px;color:#f0a36a}
+.chk-d i{position:absolute;right:10px;top:10px;font-style:normal;font-weight:700;color:var(--text3)}
+.chk-d.ok{border-color:rgba(108,199,154,.5);background:rgba(45,106,79,.16)}.chk-d.ok i,.chk-d.ok span{color:var(--verde-light)}
+.chk-d.curso{border-color:rgba(228,197,120,.45)}.chk-d.curso i{color:var(--dorado-light)}
+.chk-inc{font:700 12px var(--sans);color:#ff9999;background:rgba(220,30,30,.14);border:1px solid rgba(255,120,120,.3);padding:6px 10px;border-radius:20px;cursor:pointer;white-space:nowrap}
+@media(max-width:380px){.chk-ds{grid-template-columns:1fr}.chk-d{min-height:60px}}
 .dv-t{width:100%;border-collapse:collapse;font-size:13px;min-width:470px}.dv-t th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);text-align:right;padding:6px 6px;font-weight:700}.dv-t td{text-align:right;padding:9px 6px;border-top:1px solid var(--border);color:var(--text2);white-space:nowrap}.dv-t th:first-child,.dv-t td:first-child{text-align:left;color:var(--crema);font-weight:600}
 .auto-nota{font-size:12px;color:var(--text3);margin-top:8px;display:flex;align-items:center;gap:6px}.auto-nota::before{content:'✓';color:var(--verde-light);font-weight:700}
 .cot-g{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:14px 0 2px}
@@ -853,6 +861,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 <div class="page on" id="page-dash">
 <div class="inner">
   <div class="hero" id="dashHero"></div>
+  <div class="card" id="dashChk" data-modos="servicio,produccion,admin"></div>
   <div class="card" id="dashServicio" data-modos="servicio"></div>
   <div class="card" id="dashVentas" data-modos="servicio,admin"></div>
   <div class="card" id="dashProduccion" data-modos="produccion"></div>
@@ -3201,6 +3210,7 @@ function toggleAlerts(btn){
 // ================================================================
 function renderDash(){
   dashModo();
+  renderDashChk(); chkDashCarga();
   renderDashSales();
   renderDashCosts();
   renderDashCharts();
@@ -5088,6 +5098,17 @@ const CHK_FASES={
     {k:'carne_emp',t:'Carne a tres cuartos'},
     {k:'salsas',t:'Salsas en vasitos con gramaje correcto'},
     {k:'sellado',t:'Papel aluminizado, caja y stickers bien sellados (prioridad: que llegue caliente)'}]},
+  durante:{n:'Durante',nota:'Durante el servicio: revisa cada pedido antes de que salga. Se firma al terminar el servicio.',items:[
+    {k:'d_manos',t:'Lavarse las manos al cambiar de tarea'},
+    {k:'d_pedido',t:'Leer el pedido completo y los extras antes de armar'},
+    {k:'d_pan',t:'Pan suave por dentro y crujiente arriba'},
+    {k:'d_carne',t:'Carne a tres cuartos'},
+    {k:'d_papas',t:'Papas recién fritas, con sal al salir y en su bolsa'},
+    {k:'d_salsas',t:'Salsas aparte, en vasito con el gramaje correcto'},
+    {k:'d_sellado',t:'Caja sellada con sticker: que salga caliente'},
+    {k:'d_venta',t:'Venta registrada en la app con su número de orden'},
+    {k:'d_aceite',t:'Aceite de la freidora revisado (cambio cada 10 kg de papa)'},
+    {k:'d_limpio',t:'Estación limpia entre pedidos'}]},
   cierre:{n:'Cierre',nota:'Cerramos a las 10 pm; limpieza lista a las 10:45 pm.',items:[
     {k:'vitafilm',t:'Guardar con vitafilm y refrigerar'},
     {k:'recuento',t:'Recontar inventario'},
@@ -5099,8 +5120,8 @@ const CHK_FASES={
 };
 let _chkFase='abre', _chkRows=[], _chkFirmas=[], _chkIncs=[], _chkErr='';
 // Puntos editados por Andres (tabla fondo_checklist_items); null = usar los de fábrica
-let _chkDefs={abre:null,cierre:null}, _chkEdit=null;
-function chkItems(fase){ return _chkDefs[fase]!==null?_chkDefs[fase]:CHK_FASES[fase].items; }
+let _chkDefs={abre:null,durante:null,cierre:null}, _chkEdit=null;
+function chkItems(fase){ return _chkDefs[fase]!=null?_chkDefs[fase]:CHK_FASES[fase].items; }
 function chkHoy(){ const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); }
 function chkHora(iso){ return iso?new Date(iso).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}):''; }
 async function loadChecklist(){
@@ -5118,7 +5139,7 @@ async function loadChecklist(){
     _chkRows=a.data||[]; _chkFirmas=b.data||[]; _chkIncs=c.data||[];
     // Si falta la tabla 007 (puntos editables), se quedan los puntos de fábrica
     if(!d.error&&d.data){
-      const defs={abre:null,cierre:null};
+      const defs={abre:null,durante:null,cierre:null};
       d.data.forEach(r=>{ if(!defs[r.fase]) defs[r.fase]=[]; if(r.activo) defs[r.fase].push({k:r.clave,t:r.texto}); });
       _chkDefs=defs;
     }
@@ -5174,6 +5195,24 @@ function renderCheck(){
   hidratarFotos();
 }
 function chkFaseSet(k){ _chkFase=k; _chkEdit=null; renderCheck(); }
+// ----- Tablero: cómo van hoy las tres fases (quién firmó y a qué hora) e incidencias abiertas -----
+let _chkDashTs=0;
+function chkDashCarga(force){
+  if(!force&&Date.now()-_chkDashTs<60000) return;   // a lo más una lectura por minuto
+  _chkDashTs=Date.now(); loadChecklist().then(renderDashChk).catch(()=>{});
+}
+function chkIr(fase){ openTab('check'); chkFaseSet(fase); }
+function renderDashChk(){
+  const el=document.getElementById('dashChk'); if(!el) return;
+  const fases=Object.keys(CHK_FASES).map(k=>{
+    const items=chkItems(k), firma=_chkFirmas.find(x=>x.fase===k), marcados=_chkRows.filter(r=>r.fase===k), noHechos=marcados.filter(r=>r.estado!=='hecho').length;
+    const est=firma?'ok':(marcados.length?'curso':'pend');
+    const txt=firma?`Firmó ${costoEsc(firma.usuario)} · ${chkHora(firma.hora)}`:(marcados.length?`${marcados.length} de ${items.length} marcados`:'Sin empezar');
+    return `<button class="chk-d ${est}" onclick="chkIr('${k}')"><b>${CHK_FASES[k].n}</b><span>${txt}</span>${noHechos?`<em>${noHechos} no hecho${noHechos>1?'s':''}</em>`:''}<i>${firma?'✓':(marcados.length?'…':'○')}</i></button>`; }).join('');
+  const inc=_chkIncs.length;
+  el.innerHTML=`<div class="card-title" style="justify-content:space-between"><span><span class="icon"><svg class="ic"><use href="#i-list"/></svg></span>Checklist de hoy</span>${inc?`<span class="chk-inc" onclick="openTab('check')">${inc} incidencia${inc>1?'s':''} abierta${inc>1?'s':''}</span>`:''}</div>
+    <div class="chk-ds">${fases}</div>${_chkErr?`<div style="font-size:12px;color:var(--text3);margin-top:8px">${costoEsc(_chkErr)}</div>`:''}`;
+}
 // ----- Editor de puntos: solo Andres (la base de datos lo exige también) -----
 function chkEditAbrir(){
   if(S.activeUser!=='Andres') return showToast('Solo Andres edita la checklist.');
@@ -5206,7 +5245,7 @@ async function chkEditGuardar(auto){
     ...lista.map((x,i)=>({fase:_chkFase,clave:x.k,texto:x.t,orden:i+1,activo:true,actualizado_por:S.activeUser})),
     ...quitados.map(x=>({fase:_chkFase,clave:x.k,texto:x.t,orden:0,activo:false,actualizado_por:S.activeUser}))];
   const {error}=await sb.from('fondo_checklist_items').upsert(filas,{onConflict:'fase,clave'});
-  if(error) return showToast('No se pudo guardar: '+error.message);
+  if(error) return showToast(/check|constraint|violates/i.test(error.message)&&_chkFase==='durante'?'Para editar la fase Durante falta correr supabase/014_checklist_durante.sql':'No se pudo guardar: '+error.message);
   if(auto){ showToast('Guardado ✓'); return; }
   _chkEdit=null; await loadChecklist(); renderCheck(); showToast('Checklist guardada.');
 }
