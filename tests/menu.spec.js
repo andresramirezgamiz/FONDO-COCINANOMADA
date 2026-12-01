@@ -87,9 +87,38 @@ test.describe('Menú: baguettes y armado (Fase 2)', () => {
     expect(c).toEqual({ igual: true, editables: 0 });
   });
 
+  test('extras de venta: crear uno con papas e ingrediente; se descuenta, se costea y aparece en el importador', async ({ page }) => {
+    await abrirMenu(page);
+    page.on('dialog', d => d.accept());
+    const r = await page.evaluate(() => {
+      document.getElementById('mnExtra').value = 'Queso extra'; extraAgregar();
+      const k = Object.keys(VENTA_EXTRAS).find(x => VENTA_EXTRAS[x].n === 'Queso extra');
+      extraCompAgregar(k);
+      const incompleto = consumoVenta({ [k]: 1 });                    // ingrediente sin elegir: no toca nada
+      extraComp(k, 0, 'id', 'queso_provolone'); extraComp(k, 0, 'g', '30'); extraPapas(k);
+      const c = consumoVenta({ [k]: 2 });
+      const importa = importOpciones().some(([x]) => x === k);
+      extraNombre('extra_mantequilla', 'Mantequilla extra');
+      S.ventas = [{ plat: 'uber', items: { [k]: 1 }, ts: Date.now() }]; extraBorrar(k); const sigue = !!VENTA_EXTRAS[k];
+      S.ventas = []; extraBorrar(k);
+      return { k, sinElegir: Object.keys(incompleto.directo).length + Object.keys(incompleto.prod).length, provolone: c.directo.queso_provolone, papas: c.directo.papas > 0, costo: costoUnitItem('extra_mantequilla') > 0, importa, nombre: VENTA_EXTRAS.extra_mantequilla.n, sigue, borrado: !VENTA_EXTRAS[k] };
+    });
+    expect(r.k).toBe('x_queso_extra');
+    expect(r.sinElegir).toBe(0);
+    expect(r.provolone).toBe(60);
+    expect(r.papas).toBe(true);
+    expect(r.costo).toBe(true);
+    expect(r.importa).toBe(true);
+    expect(r.nombre).toBe('Mantequilla extra');
+    expect(r.sigue).toBe(true);
+    expect(r.borrado).toBe(true);
+  });
+
   test('pantalla: botones grandes, nada se sale y captura', async ({ page }) => {
     const errores = await abrirMenu(page);
     await page.locator('#menuEditor details.ci-cat summary').first().click();
+    await page.waitForTimeout(200);
+    await page.locator('#menuEditor details.ci-cat summary', { hasText: 'Papas con salsa Poivre' }).click();
     await page.waitForTimeout(200);
     const r = await page.evaluate(() => ({
       chicos: [...document.querySelectorAll('#menuEditor button, #menuEditor input, #menuEditor select, #menuEditor summary, #menuEditor textarea')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.outerHTML.slice(0, 60)),
@@ -101,6 +130,8 @@ test.describe('Menú: baguettes y armado (Fase 2)', () => {
     await page.screenshot({ path: path.join(__dirname, 'capturas', 'config-menu.png') });
     await page.locator('#menuEditor details.ci-cat').first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(__dirname, 'capturas', 'config-menu-armado.png') });
+    await page.locator('#menuEditor details.ci-cat summary', { hasText: 'Papas con salsa Poivre' }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(__dirname, 'capturas', 'config-menu-extras.png') });
     await page.locator('.cfg-grp-h', { hasText: 'Baguettes y recetas' }).click();
     await page.waitForTimeout(300);
     await page.locator('#bagGramajes').scrollIntoViewIfNeeded();

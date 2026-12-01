@@ -1188,7 +1188,7 @@ span.bol{cursor:default}
 
   <div class="card">
     <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-bag"/></svg></span>Menú: baguettes y armado</div>
-    <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Nombre y orden de las baguettes, baguettes nuevas y los pasos de armado. Los ingredientes y gramos van en Gramajes por Baguette; el precio, en Precios de venta. Solo Andres lo cambia. Se guarda solo.</p>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Nombre y orden de las baguettes, baguettes nuevas, los pasos de armado y los extras que venden las plataformas. Los ingredientes y gramos van en Gramajes por Baguette; el precio, en Precios de venta. Solo Andres lo cambia. Se guarda solo.</p>
     <div id="menuEditor"></div>
   </div>
 
@@ -4782,6 +4782,7 @@ const VENTA_EXTRAS={
   papas_poivre:{n:'Papas con salsa Poivre',papas:'clasica',comps:[{id:'aupoivre',g:50}]},
   papas_mantequilla:{n:'Papas con mantequilla Café de París',papas:'clasica',comps:[{id:'mantequillaentrecot',g:40}]},
 };
+const VENTA_EXTRAS_BASE=JSON.parse(JSON.stringify(VENTA_EXTRAS));
 // Expande los productos de una venta:
 //   prod    = producto preparado que sale (vacío, salsas, mayos…): es lo que la venta descuenta del producto final
 //   directo = insumos que van directo a la baguette (pan, queso, arúgula, papas, contenedor, bolsa): la venta los descuenta
@@ -6918,7 +6919,7 @@ const BAG_NAMES_BASE={...BAG_NAMES}, BAG_ORDER_BASE=BAG_ORDER.slice();
 const ASSEMBLY_BASE=JSON.parse(JSON.stringify(ASSEMBLY));
 const PASO_CIERRE=ASSEMBLY_BASE.entrecot[ASSEMBLY_BASE.entrecot.length-1];   // "Cerrar la caja": siempre al final
 const TIPO_COLOR={bread:'#d9a441',meat:'#8a3324',spread:'#e8e0c0',sauce:'#c4564a',cheese:'#f0c14b',topping:'#5a3a1a',inbox:'#e0b84a',side:'#7a4a1a',action:'#c9a24b'};
-function menuCfg(){ const m=S.menu||{}; return {bags:m.bags||{},orden:Array.isArray(m.orden)?m.orden:null,armado:m.armado||{}}; }
+function menuCfg(){ const m=S.menu||{}; return {bags:m.bags||{},orden:Array.isArray(m.orden)?m.orden:null,armado:m.armado||{},extras:m.extras&&typeof m.extras==='object'?m.extras:null}; }
 function tipoComp(id){
   if(id==='pan') return 'bread'; if(id==='papas_caja') return 'inbox'; if(id==='papas_top') return 'topping';
   const p=INV.find(x=>x.id===id); if(p) return p.cat==='proteina'?'meat':p.cat==='mayo'?'spread':p.cat==='salsa'?'sauce':'topping';
@@ -6943,6 +6944,10 @@ function aplicarMenu(){
   VENTA_ITEMS_ALL.length=0; BAG_ORDER.forEach(k=>VENTA_ITEMS_ALL.push({k,n:BAG_NAMES[k],tipo:'bag'})); resto.forEach(i=>VENTA_ITEMS_ALL.push(i));
   Object.keys(ASSEMBLY).forEach(k=>delete ASSEMBLY[k]);
   BAG_ORDER.forEach(k=>{ ASSEMBLY[k]=pasosArmado(k).map(p=>({...p})).concat({...PASO_CIERRE}); });
+  // Extras de venta: los guardados reemplazan a los de siempre
+  const ex=m.extras||VENTA_EXTRAS_BASE;
+  Object.keys(VENTA_EXTRAS).forEach(k=>delete VENTA_EXTRAS[k]);
+  Object.entries(ex).forEach(([k,x])=>{ if(x&&x.n) VENTA_EXTRAS[k]={n:x.n,...(x.papas?{papas:x.papas}:{}),comps:(x.comps||[]).filter(c=>c&&c.id&&c.id!=='nuevo').map(c=>({id:c.id,g:c.g==null?null:+c.g||0}))}; });
   try{ _asCache=null; _oiCache=null; }catch(e){}
 }
 // Recetas de una baguette (Recetario): las de siempre, o las sub-recetas de sus ingredientes
@@ -6992,6 +6997,39 @@ function armadoAgregar(k){
   const v=document.getElementById('mnPaso_'+k)?.value; if(!v) return;
   armadoCambio(k,p=>{ p.push(v==='__accion'?{compId:null,n:'Nuevo paso',type:'action',color:TIPO_COLOR.action,note:''}:pasoDeComp(v)); });
 }
+// Extras: se edita una copia completa y se guarda entera en menu.extras
+function extrasCambio(fn){ guardarMenu(m=>{ const ex=JSON.parse(JSON.stringify(m.extras||VENTA_EXTRAS)); fn(ex); m.extras=ex; }); }
+function extraAgregar(){
+  const i=document.getElementById('mnExtra'), n=(i?.value||'').trim(); if(!n) return showToast('Escribe el nombre del extra.');
+  if(Object.values(VENTA_EXTRAS).some(x=>x.n.toLowerCase()===n.toLowerCase())) return showToast('Ya hay un extra con ese nombre.');
+  let k='x_'+(n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30)||'extra'), j=2; const b=k; while(VENTA_EXTRAS[k]) k=b+'_'+(j++);
+  _extraAbierto=k; extrasCambio(ex=>{ ex[k]={n,comps:[]}; });
+}
+function extraNombre(k,v){ v=String(v||'').trim(); if(!v) return renderMenuEditor(); extrasCambio(ex=>{ if(ex[k]) ex[k].n=v; }); }
+function extraPapas(k){ extrasCambio(ex=>{ if(!ex[k]) return; if(ex[k].papas) delete ex[k].papas; else ex[k].papas='clasica'; }); }
+function extraComp(k,i,campo,v){ extrasCambio(ex=>{ const c=ex[k]&&ex[k].comps[i]; if(!c) return; if(campo==='g') c.g=parseFloat(v)||0; else c.id=v; }); }
+function extraCompAgregar(k){ extrasCambio(ex=>{ if(ex[k]) ex[k].comps.push({id:'nuevo',g:0}); }); }
+function extraCompQuitar(k,i){ extrasCambio(ex=>{ if(ex[k]) ex[k].comps.splice(i,1); }); }
+function extraBorrar(k){
+  if((S.ventas||[]).some(v=>v.items&&v.items[k]>0)) return showToast('Ya hay ventas con este extra: no se borra (se necesita para contarlas).');
+  if(!confirm('¿Borrar el extra '+VENTA_EXTRAS[k].n+'?')) return;
+  extrasCambio(ex=>{ delete ex[k]; });
+}
+let _extraAbierto=null;
+function extrasHtml(es,dis){
+  const ex=menuCfg().extras||VENTA_EXTRAS_BASE;   // lo guardado tal cual, con los ingredientes aún sin elegir
+  return `<div class="lbl" style="margin-top:16px">Extras que venden las plataformas</div>
+    <p style="font-size:12px;color:var(--text3);margin:0 0 4px;line-height:1.45">Lo que lleva cada extra se descuenta del inventario y entra al costo cuando se importa una venta. En el importador aparecen en la lista para asignarlos a los productos del reporte.</p>
+    ${Object.entries(ex).map(([k,x])=>`<details class="ci-cat" ${_extraAbierto===k?'open':''} ontoggle="if(this.open)_extraAbierto='${k}'"><summary>${costoEsc(x.n)}${x.comps.some(c=>c.id==='nuevo'||c.g==null)?' · <span class="tag tag-warn">incompleto</span>':''}</summary>
+      <div class="mn-bag" style="grid-template-columns:1fr auto"><input type="text" value="${costoEsc(x.n)}" aria-label="Nombre del extra" ${dis} onchange="extraNombre('${k}',this.value)">
+        <button class="oper-chip ${x.papas?'on':''}" ${dis} aria-pressed="${!!x.papas}" onclick="extraPapas('${k}')">Lleva papas</button></div>
+      ${x.comps.map((c,i)=>`<div class="gr-row"><select aria-label="Ingrediente" ${dis} onchange="extraComp('${k}',${i},'id',this.value)">${opcionesComp(c.id)}</select>
+        <input type="number" inputmode="decimal" value="${c.g==null?'':c.g}" placeholder="g" aria-label="Gramos" ${dis} style="text-align:right" onchange="extraComp('${k}',${i},'g',this.value)">
+        <button class="ci-btn" ${dis} aria-label="Quitar" onclick="extraCompQuitar('${k}',${i})">✕</button></div>`).join('')}
+      ${es?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px"><button class="ci-btn" style="color:#5dba8a" onclick="extraCompAgregar('${k}')">+ Ingrediente</button><button class="ci-btn" onclick="extraBorrar('${k}')">Borrar extra</button></div>`:''}
+    </details>`).join('')}
+    ${es?`<div class="mn-add"><input type="text" id="mnExtra" placeholder="Extra nuevo (ej. Queso extra)" style="min-height:44px"><button class="ci-btn" onclick="extraAgregar()">Agregar</button></div>`:''}`;
+}
 function armadoOriginal(k){ if(!confirm('¿Regresar al armado original de '+BAG_NAMES[k]+'?')) return; guardarMenu(m=>{ delete m.armado[k]; }); }
 let _menuAbierta=null;
 function renderMenuEditor(){
@@ -7015,6 +7053,7 @@ function renderMenuEditor(){
       ${es?`<div class="mn-add"><select id="mnPaso_${k}" aria-label="Paso nuevo"><option value="">Agregar paso…</option>${comps.map(c=>`<option value="${c.id}">${costoEsc(c.n||insName(c.id))}</option>`).join('')}<option value="__accion">Acción (gratinar, cortar…)</option></select><button class="ci-btn" onclick="armadoAgregar('${k}')">Agregar</button></div>
       ${propio&&ASSEMBLY_BASE[k]?`<button class="ci-btn" style="margin:8px 0" onclick="armadoOriginal('${k}')">Volver al armado original</button>`:''}`:''}
       </details>`; }).join('')}
+    ${extrasHtml(es,dis)}
     <div class="auto-nota">Se guarda solo</div>`;
 }
 
