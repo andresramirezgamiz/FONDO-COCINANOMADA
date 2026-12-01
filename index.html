@@ -2403,6 +2403,11 @@ function ratiosDeReceta(rk,rec){
 }
 // Sub-recetas que hacen un producto preparado, en el orden del inventario
 function recetasSub(){ return [...new Set(INV.map(p=>PROD_TO_RECIPE[p.id]).filter(rk=>rk&&R[rk]))]; }
+// Pasos editados: texto simple. **así** = negritas; {ingrediente} = cantidad que se escala; renglón nuevo = salto
+function htmlAPlano(x){ return String(x||'').replace(/<br\s*\/?>/gi,'\n').replace(/<strong>([\s\S]*?)<\/strong>/gi,'**$1**').replace(/<[^>]+>/g,'')
+  .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&'); }
+function planoAHtml(t){ return costoEsc(String(t||'')).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>'); }
+function pasoDesdeCfg(p){ return {t:costoEsc(String(p.t||'').trim()||'Paso'),x:planoAHtml(p.txt),timer:+p.timer>0?+p.timer:null,ck:String(p.ck||'').trim()?planoAHtml(p.ck):null,tip:String(p.tip||'').trim()?planoAHtml(p.tip):null}; }
 function recetaDeProd(id){ return (PROD_TO_RECIPE[id]&&R[PROD_TO_RECIPE[id]])?PROD_TO_RECIPE[id]:Object.keys(R).find(k=>R[k].invId===id); }
 function aplicarRecetas(){
   const c=recetasCfg();
@@ -2412,6 +2417,7 @@ function aplicarRecetas(){
       if(e.name) b.name=String(e.name); if(e.tiempo) b.tiempo=String(e.tiempo);
       if(e.rendPct>0) b.rendPct=+e.rendPct;
       if(e.rindeG===0) delete b.rindeG; else if(e.rindeG>0) b.rindeG=+e.rindeG;
+      if(Array.isArray(e.steps)&&e.steps.length) b.steps=e.steps.map(pasoDesdeCfg);
       if(Array.isArray(e.ing)&&e.ing.length) b.ing=e.ing.map(i=>({k:String(i.k||'nuevo'),n:String(i.n||''),a:+i.a||0,u:REC_UNIDADES.includes(i.u)?i.u:'g',...(i.tok?{tok:String(i.tok)}:{})}));
     }
     R[rk]=b;
@@ -3027,7 +3033,7 @@ function renderIngTable(){
   rec.ing.forEach((ing,i)=>{
     const sc=Math.round(ing.a*f*10)/10;
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td style="color:var(--crema);font-size:12px">${ing.n}</td>
+    tr.innerHTML=`<td style="color:var(--crema);font-size:12px">${costoEsc(ing.n)}</td>
       <td style="font-size:11px;color:var(--gris)">${fmtQ(ing.a,ing.u)}</td>
       <td><input type="number" step="0.1" value="${Math.round(ing.a*f*10)/10}" onchange="rescale(${i},this.value)" onfocus="this.select()"></td>
       <td><span class="scaled" id="sc${i}">${fmtQ(sc,ing.u)}</span></td>`;
@@ -3179,7 +3185,7 @@ function renderStep(){
   txt=txt.replace(/\{[a-z_0-9]+(\*[\d.]+)?\}/g,'—');   // ingrediente que ya no está en la receta
 
   // Build ingredient reference
-  const ingHtml=S.guide.scaledIng.map(i=>`<span class="ingr-tag">${i.n}: <b>${fmtQ(i.scaled,i.u)}</b></span>`).join('');
+  const ingHtml=S.guide.scaledIng.map(i=>`<span class="ingr-tag">${costoEsc(i.n)}: <b>${fmtQ(i.scaled,i.u)}</b></span>`).join('');
 
   let timerHtml='';
   if(step.timer){
@@ -7149,6 +7155,35 @@ function recIngCampo(rk,i,campo,v){
     else if(campo==='n'){ x.n=String(v||'').trim(); if(!esInsumo(insIdForIng(x.k))&&x.k!=='nuevo'&&/^otro_/.test(x.k)) x.k=slugOtro(x.n); }
   });
 }
+function pasosEd(c,rk){ const e=recEd(c,rk); if(!Array.isArray(e.steps)) e.steps=R[rk].steps.map(p=>({t:htmlAPlano(p.t),txt:htmlAPlano(p.x),timer:p.timer||null,ck:htmlAPlano(p.ck),tip:htmlAPlano(p.tip)})); return e.steps; }
+function pasoCampo(rk,i,campo,v){
+  guardarRecetas(c=>{ const p=pasosEd(c,rk)[i]; if(!p) return;
+    if(campo==='timer'){ const x=parseFloat(v); p.timer=x>0?x:null; } else p[campo]=String(v||'').trim(); });
+}
+function pasoAgregar(rk){ guardarRecetas(c=>{ pasosEd(c,rk).push({t:'Paso nuevo',txt:'',timer:null,ck:'',tip:''}); }); }
+function pasoSubir(rk,i){ if(i<1) return; guardarRecetas(c=>{ const L=pasosEd(c,rk); [L[i-1],L[i]]=[L[i],L[i-1]]; }); }
+function pasoQuitar(rk,i){
+  if(R[rk].steps.length<=1) return showToast('La receta necesita al menos un paso.');
+  if(!confirm('¿Quitar el paso "'+htmlAPlano(R[rk].steps[i].t)+'"?')) return;
+  guardarRecetas(c=>{ pasosEd(c,rk).splice(i,1); });
+}
+let _pasosAbiertos=null;
+function pasosHtml(rk,es,dis){
+  const r=R[rk], toks=[...new Map(r.ing.filter(i=>i.k!=='nuevo').map(i=>[i.tok||i.k,i.n])).entries()];
+  return `<details class="ci-cat" style="margin-top:8px" ${_pasosAbiertos===rk?'open':''} ontoggle="if(this.open)_pasosAbiertos='${rk}';else if(_pasosAbiertos==='${rk}')_pasosAbiertos=null"><summary>Pasos de preparación (${r.steps.length})</summary>
+    <p style="font-size:12px;color:var(--text3);margin:4px 0 6px;line-height:1.5">Para que una cantidad crezca al escalar la receta, escribe su clave entre llaves. <b>**así**</b> sale en negritas. Claves: ${toks.map(([k,n])=>`<code>{${costoEsc(k)}}</code> ${costoEsc(n)}`).join(' · ')} · <code>{rinde}</code> lo que rinde</p>
+    ${r.steps.map((p,i)=>`<div class="mn-paso">
+      <input type="text" value="${costoEsc(htmlAPlano(p.t))}" aria-label="Título del paso" ${dis} onchange="pasoCampo('${rk}',${i},'t',this.value)">
+      <button class="ci-btn" ${dis} ${i?'':'disabled'} aria-label="Subir paso" onclick="pasoSubir('${rk}',${i})">↑</button>
+      <button class="ci-btn" ${dis} aria-label="Quitar paso" onclick="pasoQuitar('${rk}',${i})">✕</button>
+      <textarea class="full" rows="3" placeholder="Qué hacer" aria-label="Instrucción" ${dis} onchange="pasoCampo('${rk}',${i},'txt',this.value)">${costoEsc(htmlAPlano(p.x))}</textarea>
+      <div class="full rc-2" style="margin:0"><div><label>Cronómetro (min)</label><input type="number" inputmode="decimal" value="${p.timer||''}" placeholder="sin" aria-label="Cronómetro en minutos" ${dis} onchange="pasoCampo('${rk}',${i},'timer',this.value)"></div><div></div></div>
+      <textarea class="full" rows="2" placeholder="Cómo debe quedar (opcional)" aria-label="Cómo debe quedar" ${dis} onchange="pasoCampo('${rk}',${i},'ck',this.value)">${costoEsc(htmlAPlano(p.ck))}</textarea>
+      <textarea class="full" rows="2" placeholder="Tip (opcional)" aria-label="Tip" ${dis} onchange="pasoCampo('${rk}',${i},'tip',this.value)">${costoEsc(htmlAPlano(p.tip))}</textarea>
+    </div>`).join('')}
+    ${es?`<button class="ci-btn" style="color:#5dba8a;margin:8px 0" onclick="pasoAgregar('${rk}')">+ Paso</button>`:''}
+  </details>`;
+}
 function recIngAgregar(rk){ guardarRecetas(c=>{ recIngEd(c,rk).push({k:'nuevo',n:'',a:0,u:'g'}); }); }
 function recIngQuitar(rk,i){
   const ing=R[rk].ing; if(ing.length<=1) return showToast('La receta necesita al menos un ingrediente.');
@@ -7172,7 +7207,7 @@ function renderRecetasEditor(){
   const es=S.activeUser==='Andres', dis=es?'':'disabled', c=recetasCfg();
   el.innerHTML=`${es?'':'<div class="empty-note" style="margin-bottom:8px">Solo Andres cambia las recetas. Aquí puedes consultarlas.</div>'}
     <p style="font-size:12px;color:var(--text3);margin:0 0 6px;line-height:1.45">El primer ingrediente es la base: las demás cantidades son para esa cantidad. Las papas se configuran en Papas a la francesa.</p>
-    ${recetasSub().map(rk=>{ const r=R[rk], p=INV.find(x=>x.id===r.invId), u=unitOfInv(r.invId), e=c.rec[rk], ed=!!(e&&(e.ing||e.name||e.tiempo||e.rendPct||e.rindeG!=null)), pe=p&&c.prod[p.id]&&(c.prod[p.id].n||c.prod[p.id].min!=null);
+    ${recetasSub().map(rk=>{ const r=R[rk], p=INV.find(x=>x.id===r.invId), u=unitOfInv(r.invId), e=c.rec[rk], ed=!!(e&&(e.ing||e.steps||e.name||e.tiempo||e.rendPct||e.rindeG!=null)), pe=p&&c.prod[p.id]&&(c.prod[p.id].n||c.prod[p.id].min!=null);
       return `<details class="ci-cat" ${_recAbierta===rk?'open':''} ontoggle="if(this.open)_recAbierta='${rk}'"><summary>${costoEsc(p?p.n:r.name)}${ed||pe?' · <span class="tag">editado</span>':''}${r.ing.some(i=>i.k==='nuevo')?' · <span class="tag tag-warn">incompleto</span>':''}</summary>
       ${p?`<div class="lbl" style="margin-top:6px">Producto en inventario</div>
       <div class="rc-2"><div><label for="rcP_${p.id}">Nombre</label><input type="text" id="rcP_${p.id}" value="${costoEsc(p.n)}" ${dis} onchange="prodCampo('${p.id}','n',this.value)"></div>
@@ -7195,7 +7230,9 @@ function renderRecetasEditor(){
         ${i===0?'<div style="grid-column:1/-1;font-size:11.5px;color:var(--text3)">Base de la receta</div>':''}
         ${x.k==='nuevo'?'<div style="grid-column:1/-1;font-size:12px;color:var(--dorado-light)">⚠ Elige qué insumo es: sin eso no entra al costo ni se descuenta.</div>':''}
       </div>`).join('')}
-      ${es?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px"><button class="ci-btn" style="color:#5dba8a" onclick="recIngAgregar('${rk}')">+ Ingrediente</button>${e&&(e.ing||e.name||e.tiempo||e.rendPct||e.rindeG!=null)?`<button class="ci-btn" onclick="recOriginal('${rk}')">Volver a la receta original</button>`:''}</div>`:''}
+      ${es?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px"><button class="ci-btn" style="color:#5dba8a" onclick="recIngAgregar('${rk}')">+ Ingrediente</button></div>`:''}
+      ${pasosHtml(rk,es,dis)}
+      ${es&&ed?`<button class="ci-btn" style="margin:8px 0 10px" onclick="recOriginal('${rk}')">Volver a la receta original</button>`:''}
     </details>`; }).join('')}
     <div class="auto-nota">Se guarda solo</div>`;
 }

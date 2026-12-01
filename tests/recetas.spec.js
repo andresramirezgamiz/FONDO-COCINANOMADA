@@ -105,6 +105,32 @@ test.describe('Recetas y productos preparados (Fase 2)', () => {
     expect(r.aceite).toBeCloseTo(3 / 120, 9);
   });
 
+  test('pasos: editar texto, negritas, cantidad que escala y cronómetro; el HTML se escapa; subir y quitar', async ({ page }) => {
+    await abrirRecetas(page);
+    page.on('dialog', d => d.accept());
+    const r = await page.evaluate(() => {
+      // Pasar todos los pasos de siempre a texto y de vuelta no pierde ninguna clave de cantidad
+      const claves = rk => (R[rk].steps.map(p => p.x).join(' ').match(/\{[a-z_0-9*.]+\}/g) || []).length;
+      const perdidas = recetasSub().filter(rk => { const n = claves(rk); guardarRecetas(c => { pasosEd(c, rk); }); return claves(rk) !== n; });
+      pasoCampo('mayodip', 1, 'txt', 'Mezclar **todo** con {sal} de sal <img src=x onerror=alert(1)>');
+      pasoCampo('mayodip', 1, 'timer', '3');
+      pasoCampo('mayodip', 1, 'ck', 'Sin grumos');
+      pasoAgregar('mayodip'); pasoCampo('mayodip', 2, 't', 'Guardar');
+      pasoSubir('mayodip', 2);
+      const titulos = R.mayodip.steps.map(p => p.t);
+      document.getElementById('recSel').value = 'mayodip'; loadRecipe(); startGuide();
+      S.guide.step = 2; renderStep();
+      const ov = document.getElementById('guideOverlay');
+      const html = ov.innerHTML, txt = ov.innerText;
+      stopTimer(); ov.classList.remove('on');
+      pasoQuitar('mayodip', 1);
+      return { perdidas, titulos, negrita: html.includes('<strong>todo</strong>'), img: !!ov.querySelector('img[src="x"]'), sal: /5\s?g de sal/.test(txt), timer: txt.includes('3'), ck: txt.includes('Sin grumos'), quedan: R.mayodip.steps.length };
+    });
+    expect(r.perdidas).toEqual([]);
+    expect(r.titulos).toEqual(['Picar aromáticos', 'Guardar', 'Combinar y mezclar']);
+    expect(r).toMatchObject({ negrita: true, img: false, sal: true, ck: true, quedan: 2 });
+  });
+
   test('los otros socios solo consultan', async ({ page }) => {
     await abrirRecetas(page, 'Camila');
     const r = await page.evaluate(() => {
@@ -118,6 +144,8 @@ test.describe('Recetas y productos preparados (Fase 2)', () => {
     const errores = await abrirRecetas(page);
     await page.locator('#recetasEditor details.ci-cat summary').first().click();
     await page.waitForTimeout(200);
+    await page.locator('#recetasEditor details.ci-cat summary', { hasText: 'Pasos de preparación' }).first().click();
+    await page.waitForTimeout(200);
     const r = await page.evaluate(() => ({
       chicos: [...document.querySelectorAll('#recetasEditor button, #recetasEditor input, #recetasEditor select, #recetasEditor summary')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.outerHTML.slice(0, 60)),
       desborda: [...document.querySelectorAll('#recetasEditor *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length,
@@ -128,6 +156,8 @@ test.describe('Recetas y productos preparados (Fase 2)', () => {
     await page.screenshot({ path: path.join(__dirname, 'capturas', 'config-recetas.png') });
     await page.locator('#recetasEditor .rc-ing').first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(__dirname, 'capturas', 'config-recetas-ingredientes.png') });
+    await page.locator('#recetasEditor details.ci-cat summary', { hasText: 'Pasos de preparación' }).first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(__dirname, 'capturas', 'config-recetas-pasos.png') });
     expect(errores).toEqual([]);
   });
 });
