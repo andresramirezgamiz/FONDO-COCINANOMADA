@@ -479,6 +479,16 @@ button:active,.btn:active,.pill:active,.fch:active,.pk-row:active{transform:scal
 .ci-btn:disabled{opacity:.45;cursor:default}
 .ci-prov{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 0}
 .ci-prov input{min-height:44px;width:100%;min-width:0}
+.mn-bag{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 0}
+.mn-bag input,.mn-paso input,.mn-add select,.gr-row select,.gr-row input{min-height:44px;width:100%;min-width:0}
+.mn-paso{display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:8px 0;border-top:1px solid var(--border)}
+.mn-paso .full{grid-column:1/-1}
+.mn-add{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:8px}
+.gr-row{display:grid;grid-template-columns:1fr 62px 44px;gap:6px;align-items:center;margin-bottom:8px}
+.gr-row select{font-size:14px;padding-left:8px;padding-right:4px}
+.gr-row input{padding-left:6px;padding-right:6px}
+.gr-row .ci-btn{padding:0}
+.mn-paso textarea{width:100%;min-height:44px;resize:vertical;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font:14px/1.4 var(--sans);padding:10px 12px}
 .oper-num{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:13px;color:var(--text2)}
 .oper-num input{min-height:44px;width:90px}
 .tbl.hoja th,.tbl.hoja td{padding:5px 6px}
@@ -1174,6 +1184,12 @@ span.bol{cursor:default}
     <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-leaf"/></svg></span>Insumos y proveedores</div>
     <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Agrega insumos nuevos, cámbiales nombre o categoría, archiva los que ya no usas y edita la lista de proveedores. Solo Andres lo cambia. Se guarda solo. Los precios se editan en Precios y proveedores.</p>
     <div id="catInsEditor"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-bag"/></svg></span>Menú: baguettes y armado</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Nombre y orden de las baguettes, baguettes nuevas y los pasos de armado. Los ingredientes y gramos van en Gramajes por Baguette; el precio, en Precios de venta. Solo Andres lo cambia. Se guarda solo.</p>
+    <div id="menuEditor"></div>
   </div>
 
   <div class="card">
@@ -2181,15 +2197,7 @@ const DEFAULT_EQUIV = {
   echalote:30, mantequillaentrecot:42,
 };
 
-const PROD_BAGUETTES = {
-  picana:['DIP'], caldo:['DIP'], cebolla:['DIP','VODKA'],
-  vacio:['ENTRECÔT','POIVRE'], aupoivre:['POIVRE'],
-  pulledpork:['PULLED PORK'],
-  salsavodka:['VODKA'], pollo:['VODKA'],
-  mayoajneg:['POIVRE','VODKA'], mayodip:['DIP'],
-  mayotrufa:[], mayochipotle:[], mayonegra:['PULLED PORK'], caviarmostaza:['PULLED PORK'],
-  echalote:[], mantequillaentrecot:['ENTRECÔT'],
-};
+// Qué baguettes lleva cada producto: sale de los gramajes (prodBaguettes), ya no de una lista fija
 
 // Niveles de alerta por defecto (en gramos)
 const DEFAULT_LEVELS = {critico:500,bajo:1500,medio:3000,ok:5000};
@@ -2531,6 +2539,7 @@ async function initSB(){
         if(r.key==='fijos'&&Array.isArray(r.value)) S.fijos=r.value;
         if(r.key==='catInsumos'&&r.value&&!_catEditando){ S.catIns=r.value; aplicarCatInsumos(); }
         if(r.key==='proveedores'&&r.value&&!_catEditando) S.provs=r.value;
+        if(r.key==='menu'&&r.value&&!_catEditando){ S.menu=r.value; aplicarMenu(); }
         if(r.key==='oper'&&r.value&&!_operEditando){ const antes=JSON.stringify(S.oper); S.oper=r.value; if(JSON.stringify(S.oper)!==antes){ aplicarModosCfg(); applyModo(); if(document.getElementById('page-config')?.classList.contains('on')) renderOperEditor(); } }
         if(r.key==='importCfg') S.importCfg=r.value;
         if(r.key==='bolsas'&&r.value){ S.bolsas=r.value; try{ localStorage.setItem('fondo_bolsas',JSON.stringify(r.value)); }catch(e){} }
@@ -2666,9 +2675,9 @@ function loadS(){
     S.migU=p.migU||0;
     S.bagActive=p.bagActive||null;
     S.papasCfg=p.papasCfg||null;
-    S.pkg=p.pkg||{}; S.priceMeta=p.priceMeta||{}; S.provRules=p.provRules||{}; S.fin=p.fin||null; S.aparte=p.aparte||{}; S.fijos=p.fijos||null; S.oper=p.oper||null; S.catIns=p.catIns||null; S.provs=p.provs||null;
+    S.pkg=p.pkg||{}; S.priceMeta=p.priceMeta||{}; S.provRules=p.provRules||{}; S.fin=p.fin||null; S.aparte=p.aparte||{}; S.fijos=p.fijos||null; S.oper=p.oper||null; S.catIns=p.catIns||null; S.provs=p.provs||null; S.menu=p.menu||null;
   } else { S.prices={...DEFAULT_PRICES}; }
-  aplicarCatInsumos();
+  aplicarCatInsumos(); aplicarMenu();
   INV.forEach(p=>{if(S.inv[p.id]===undefined)S.inv[p.id]=0});
   INSUMOS.forEach(p=>{if(S.insumos[p.id]===undefined)S.insumos[p.id]=0});
   if(!Object.keys(S.prices).length)S.prices={...DEFAULT_PRICES};
@@ -2690,7 +2699,7 @@ async function saveS(){
     targets:S.targets,bagGramajes:S.bagGramajes,bagTargets:S.bagTargets,
     salePrices:S.salePrices,commissions:S.commissions,empaques:S.empaques,
     ventas:S.ventas,empaqueStock:S.empaqueStock,insLotes:S.insLotes,prodLotes:S.prodLotes,compras:S.compras,platforms:S.platforms,insPres:S.insPres,migU:S.migU,bagActive:S.bagActive,papasCfg:S.papasCfg,pkg:S.pkg,
-    priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos,oper:S.oper,catIns:S.catIns,provs:S.provs
+    priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos,oper:S.oper,catIns:S.catIns,provs:S.provs,menu:S.menu
   }));
 }
 
@@ -2920,7 +2929,7 @@ function renderRecMenu(){
   };
   // Las baguettes inactivas no aparecen aquí (solo en Configuración)
   let html='';
-  activeBagKeys().forEach(k=>{ html+=group(k,BAG_NAMES[k],bagSigil(k,30),BAG_RECIPES[k]); });
+  activeBagKeys().forEach(k=>{ html+=group(k,BAG_NAMES[k],bagSigil(k,30),bagRecipes(k)); });
   html+=group('papas','Papas a la francesa',papasSigil(30),PAPAS_RECIPES,false,REC_LABEL_PAPAS);
   el.innerHTML=html;
 }
@@ -3233,7 +3242,7 @@ function renderInv(){
     const pct=Math.min(stk/(S.levels.ok)*100,100);
     const equiv=S.equiv[prod.id]||0;
     const bags=equiv>0?Math.floor(stk/equiv):0;
-    const baguettes=PROD_BAGUETTES[prod.id]||[];
+    const baguettes=prodBaguettes(prod.id);
     let barC='bar-ok';
     if(lv.lbl==='CRÍTICO')barC='bar-crit';
     else if(lv.lbl==='BAJO')barC='bar-warn';
@@ -4674,7 +4683,7 @@ function openDetalle(id){
   const lv=getLevel(stock,S.levels);
   const equiv=S.equiv[id]||0;
   const bags=equiv>0?Math.floor(stock/equiv):0;
-  const baguettes=PROD_BAGUETTES[id]||[];
+  const baguettes=prodBaguettes(id);
   const movs=S.hist.filter(h=>h.nombre===p.n).slice(0,20);
   document.getElementById('mDetalleTitulo').textContent=p.n;
   document.getElementById('mDetalleBody').innerHTML=`
@@ -5314,7 +5323,7 @@ function insOculto(id){ return _soloInactivas().ins.has(id); }
 // ----- Configuración por categorías: tocas una y se abre; las demás se cierran -----
 const CFG_CATS=[
   ['Operación',['Horario, días y modos']],
-  ['Catálogos',['Insumos y proveedores']],
+  ['Catálogos',['Insumos y proveedores','Menú: baguettes y armado']],
   ['Baguettes y recetas',['Baguettes activas','Gramajes por Baguette','Equivalencias','Papas a la francesa']],
   ['Precios y costos',['Precios y proveedores','Finanzas y alertas']],
   ['Canales y comisiones',['Precios de venta y comisiones']],
@@ -5859,7 +5868,7 @@ async function quitarPrecioManualUI(id){
 // ----- Config: Precios de venta y comisiones -----
 function renderSalePricesEditor(){
   const el=document.getElementById('salePricesEditor'); if(!el) return;
-  const order=['dip','entrecot','poivre','vodka','pulledpork'];
+  const order=BAG_ORDER;   // el orden del menú (incluye las baguettes nuevas)
   const plats=getPlatforms();
   let html=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Baguette</th>${plats.map(p=>`<th>${p.n}</th>`).join('')}</tr></thead><tbody>`;
   html+=order.map(k=>`<tr>
@@ -6695,6 +6704,7 @@ function setGramajeArmado(bagKey,compId,val){
 }
 
 function renderArmado(){
+  aplicarMenu();
   if(!bagIsActive(_armadoBag)) _armadoBag=activeBagKeys()[0]||_armadoBag;
   const pills=document.getElementById('armadoPills');
   if(pills) pills.innerHTML=activeBagKeys().map(k=>
@@ -6902,43 +6912,167 @@ function applyCosteoV8(){
 
 const BAG_NAMES = {dip:'DIP',entrecot:'ENTRECÔT',poivre:'POIVRE',pulledpork:'PULLED PORK',vodka:'VODKA'};
 
+// ----- Fase 2 · Menú (config "menu", solo Andres; supabase/016): nombre y orden de las baguettes, baguettes nuevas y armado -----
+// Sobre lo de siempre se aplican los cambios guardados. Una baguette nueva entra inactiva y sin ingredientes.
+const BAG_NAMES_BASE={...BAG_NAMES}, BAG_ORDER_BASE=BAG_ORDER.slice();
+const ASSEMBLY_BASE=JSON.parse(JSON.stringify(ASSEMBLY));
+const PASO_CIERRE=ASSEMBLY_BASE.entrecot[ASSEMBLY_BASE.entrecot.length-1];   // "Cerrar la caja": siempre al final
+const TIPO_COLOR={bread:'#d9a441',meat:'#8a3324',spread:'#e8e0c0',sauce:'#c4564a',cheese:'#f0c14b',topping:'#5a3a1a',inbox:'#e0b84a',side:'#7a4a1a',action:'#c9a24b'};
+function menuCfg(){ const m=S.menu||{}; return {bags:m.bags||{},orden:Array.isArray(m.orden)?m.orden:null,armado:m.armado||{}}; }
+function tipoComp(id){
+  if(id==='pan') return 'bread'; if(id==='papas_caja') return 'inbox'; if(id==='papas_top') return 'topping';
+  const p=INV.find(x=>x.id===id); if(p) return p.cat==='proteina'?'meat':p.cat==='mayo'?'spread':p.cat==='salsa'?'sauce':'topping';
+  return /^queso/.test(id)?'cheese':'topping';
+}
+function pasoDeComp(id){ const t=tipoComp(id); return {compId:id,n:id==='papas_caja'?'Papas incluidas':((INV.find(p=>p.id===id)||{}).n||insName(id)),type:t,color:TIPO_COLOR[t],note:''}; }
+// Baguette sin armado guardado: un paso por ingrediente (sin bolsa ni contenedor), del pan a las papas
+function armadoDesdeGramajes(k){
+  const orden=['bread','spread','cheese','meat','sauce','topping','inbox'];
+  return ((S.bagGramajes||DEFAULT_BAG_GRAMAJES)[k]||[]).filter(c=>c.id&&c.id!=='nuevo'&&!['bolsa_papas','contenedor'].includes(c.id)).map(c=>pasoDeComp(c.id)).sort((a,b)=>orden.indexOf(a.type)-orden.indexOf(b.type));
+}
+function pasosArmado(k){ const m=menuCfg(); return Array.isArray(m.armado[k])?m.armado[k]:(ASSEMBLY_BASE[k]?ASSEMBLY_BASE[k].slice(0,-1):armadoDesdeGramajes(k)); }
+function aplicarMenu(){
+  const m=menuCfg();
+  Object.keys(BAG_NAMES).forEach(k=>{ if(!(k in BAG_NAMES_BASE)) delete BAG_NAMES[k]; });
+  Object.assign(BAG_NAMES,BAG_NAMES_BASE);
+  Object.entries(m.bags).forEach(([k,b])=>{ if(b&&b.n) BAG_NAMES[k]=b.n; });
+  const todas=Object.keys(BAG_NAMES), orden=(m.orden||BAG_ORDER_BASE).filter(k=>todas.includes(k));
+  todas.forEach(k=>{ if(!orden.includes(k)) orden.push(k); });
+  BAG_ORDER.length=0; orden.forEach(k=>BAG_ORDER.push(k));
+  const resto=VENTA_ITEMS_ALL.filter(i=>i.tipo!=='bag');
+  VENTA_ITEMS_ALL.length=0; BAG_ORDER.forEach(k=>VENTA_ITEMS_ALL.push({k,n:BAG_NAMES[k],tipo:'bag'})); resto.forEach(i=>VENTA_ITEMS_ALL.push(i));
+  Object.keys(ASSEMBLY).forEach(k=>delete ASSEMBLY[k]);
+  BAG_ORDER.forEach(k=>{ ASSEMBLY[k]=pasosArmado(k).map(p=>({...p})).concat({...PASO_CIERRE}); });
+  try{ _asCache=null; _oiCache=null; }catch(e){}
+}
+// Recetas de una baguette (Recetario): las de siempre, o las sub-recetas de sus ingredientes
+function bagRecipes(k){ return BAG_RECIPES[k]||[...new Set(((S.bagGramajes||DEFAULT_BAG_GRAMAJES)[k]||[]).map(c=>PROD_TO_RECIPE[c.id]).filter(Boolean))]; }
+// Baguettes que llevan un producto preparado (sale de los gramajes, ya no de una lista fija)
+function prodBaguettes(id){ const G=S.bagGramajes||DEFAULT_BAG_GRAMAJES; return BAG_ORDER.filter(k=>(G[k]||[]).some(c=>c.id===id)).map(k=>BAG_NAMES[k]); }
+function guardarMenu(cambio){
+  if(!puedeEditarCostos()) return false;
+  const m=menuCfg(); cambio(m); S.menu=m; aplicarMenu(); saveS(); subirCat('menu',S.menu);
+  renderMenuEditor(); renderBagGramajes(); renderBagActiveEditor(); renderSalePricesEditor();
+  try{ renderRecMenu(); renderDash(); }catch(e){}
+  return true;
+}
+function slugBag(n){
+  const base='b_'+(String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30)||'baguette');
+  let k=base, i=2; while(BAG_NAMES[k]) k=base+'_'+(i++); return k;
+}
+function menuAgregarBag(){
+  const i=document.getElementById('mnNueva'), n=(i?.value||'').trim().toUpperCase();
+  if(!n) return showToast('Escribe el nombre de la baguette.');
+  if(Object.values(BAG_NAMES).some(x=>x.toUpperCase()===n)) return showToast('Ya hay una baguette con ese nombre.');
+  const k=slugBag(n);
+  if(!guardarMenu(m=>{ m.bags[k]={n,nueva:true}; m.orden=[...BAG_ORDER,k]; })) return;
+  if(!S.bagGramajes) S.bagGramajes=JSON.parse(JSON.stringify(DEFAULT_BAG_GRAMAJES));
+  S.bagGramajes[k]=[{id:'pan',n:'Pan Baguette',g:1},{id:'papas_caja',n:'Papas incluidas (en la caja)',g:100},{id:'bolsa_papas',n:'Bolsa de papas',g:1}];
+  aplicarMenu(); saveS(); subirCfgCosto('bagGramajes'); renderBagGramajes(); renderMenuEditor();
+  showToast(`✓ ${n} agregada (inactiva). Ponle ingredientes, precio y actívala.`);
+}
+function menuRenombrar(k,val){
+  const n=String(val||'').trim().toUpperCase(); if(!n||n===BAG_NAMES[k]) return renderMenuEditor();
+  if(Object.entries(BAG_NAMES).some(([x,v])=>x!==k&&v.toUpperCase()===n)){ showToast('Ya hay una baguette con ese nombre.'); return renderMenuEditor(); }
+  guardarMenu(m=>{ m.bags[k]={...(m.bags[k]||{}),n}; });
+}
+function menuSubir(k){ const o=BAG_ORDER.slice(), i=o.indexOf(k); if(i<1) return; [o[i-1],o[i]]=[o[i],o[i-1]]; guardarMenu(m=>{ m.orden=o; }); }
+function menuQuitarBag(k){
+  if(BAG_NAMES_BASE[k]) return showToast('Esta baguette no se borra: desactívala en Baguettes activas.');
+  if((S.ventas||[]).some(v=>v.items&&v.items[k]>0)) return showToast('Ya tiene ventas: no se borra. Desactívala en Baguettes activas.');
+  if(!confirm(`¿Borrar ${BAG_NAMES[k]}? Se pierden sus ingredientes y su armado.`)) return;
+  guardarMenu(m=>{ delete m.bags[k]; delete m.armado[k]; m.orden=BAG_ORDER.filter(x=>x!==k); });
+  if(S.bagGramajes&&S.bagGramajes[k]){ delete S.bagGramajes[k]; saveS(); subirCfgCosto('bagGramajes'); renderBagGramajes(); }
+}
+function armadoCambio(k,fn){ guardarMenu(m=>{ const p=pasosArmado(k).map(x=>({...x})); fn(p); m.armado[k]=p; }); }
+function armadoTexto(k,i,campo,val){ armadoCambio(k,p=>{ if(p[i]) p[i][campo]=String(val||'').trim(); }); }
+function armadoSubir(k,i){ if(i<1) return; armadoCambio(k,p=>{ [p[i-1],p[i]]=[p[i],p[i-1]]; }); }
+function armadoQuitar(k,i){ armadoCambio(k,p=>{ p.splice(i,1); }); }
+function armadoAgregar(k){
+  const v=document.getElementById('mnPaso_'+k)?.value; if(!v) return;
+  armadoCambio(k,p=>{ p.push(v==='__accion'?{compId:null,n:'Nuevo paso',type:'action',color:TIPO_COLOR.action,note:''}:pasoDeComp(v)); });
+}
+function armadoOriginal(k){ if(!confirm('¿Regresar al armado original de '+BAG_NAMES[k]+'?')) return; guardarMenu(m=>{ delete m.armado[k]; }); }
+let _menuAbierta=null;
+function renderMenuEditor(){
+  const el=document.getElementById('menuEditor'); if(!el) return;
+  const es=S.activeUser==='Andres', dis=es?'':'disabled', m=menuCfg(), G=S.bagGramajes||DEFAULT_BAG_GRAMAJES;
+  el.innerHTML=`${es?'':'<div class="empty-note" style="margin-bottom:8px">Solo Andres cambia el menú. Aquí puedes consultarlo.</div>'}
+    <div class="lbl">Baguettes (en este orden aparecen en Ventas, Armado y Costos)</div>
+    ${BAG_ORDER.map((k,i)=>`<div class="mn-bag"><input type="text" value="${costoEsc(BAG_NAMES[k])}" aria-label="Nombre de la baguette" ${dis} onchange="menuRenombrar('${k}',this.value)">
+      <button class="ci-btn" ${dis} ${i?'':'disabled'} aria-label="Subir" onclick="menuSubir('${k}')">↑</button>
+      ${BAG_NAMES_BASE[k]?`<span class="ci-btn" style="display:inline-flex;align-items:center;border:0">${bagIsActive(k)?'Activa':'Inactiva'}</span>`:`<button class="ci-btn" ${dis} onclick="menuQuitarBag('${k}')">Borrar</button>`}</div>
+      ${!BAG_NAMES_BASE[k]&&!bagIsActive(k)?`<div style="font-size:12px;color:var(--dorado-light);margin:-2px 0 6px">Nueva · inactiva. ${(G[k]||[]).filter(c=>c.id&&c.id!=='nuevo').length<3?'Agrégale ingredientes en Gramajes por Baguette, ':''}${getSalePrice(k,'base')>0?'':'ponle precio en Precios de venta, '}y actívala en Baguettes activas.</div>`:''}`).join('')}
+    ${es?`<div class="mn-add"><input type="text" id="mnNueva" placeholder="Baguette nueva (ej. CAPRESE)" style="min-height:44px"><button class="ci-btn" onclick="menuAgregarBag()">Agregar</button></div>`:''}
+    <div class="lbl" style="margin-top:16px">Armado de cada baguette</div>
+    <p style="font-size:12px;color:var(--text3);margin:0 0 4px;line-height:1.45">Los pasos que ve quien arma en la pantalla Armado. "Cerrar la caja" va siempre al final.</p>
+    ${BAG_ORDER.map(k=>{ const p=pasosArmado(k), propio=Array.isArray(m.armado[k]); const comps=(G[k]||[]).filter(c=>c.id&&c.id!=='nuevo');
+      return `<details class="ci-cat" ${_menuAbierta===k?'open':''} ontoggle="if(this.open)_menuAbierta='${k}'"><summary>${costoEsc(BAG_NAMES[k])} (${p.length} pasos)${propio?' · <span class="tag">editado</span>':''}</summary>
+      ${p.map((x,i)=>`<div class="mn-paso"><input type="text" value="${costoEsc(x.n)}" aria-label="Paso" ${dis} onchange="armadoTexto('${k}',${i},'n',this.value)">
+        <button class="ci-btn" ${dis} ${i?'':'disabled'} aria-label="Subir paso" onclick="armadoSubir('${k}',${i})">↑</button>
+        <button class="ci-btn" ${dis} aria-label="Quitar paso" onclick="armadoQuitar('${k}',${i})">✕</button>
+        <textarea class="full" rows="2" placeholder="Indicación (ej. Untar en ambas caras)" aria-label="Indicación" ${dis} onchange="armadoTexto('${k}',${i},'note',this.value)">${costoEsc(x.note||'')}</textarea></div>`).join('')}
+      ${es?`<div class="mn-add"><select id="mnPaso_${k}" aria-label="Paso nuevo"><option value="">Agregar paso…</option>${comps.map(c=>`<option value="${c.id}">${costoEsc(c.n||insName(c.id))}</option>`).join('')}<option value="__accion">Acción (gratinar, cortar…)</option></select><button class="ci-btn" onclick="armadoAgregar('${k}')">Agregar</button></div>
+      ${propio&&ASSEMBLY_BASE[k]?`<button class="ci-btn" style="margin:8px 0" onclick="armadoOriginal('${k}')">Volver al armado original</button>`:''}`:''}
+      </details>`; }).join('')}
+    <div class="auto-nota">Se guarda solo</div>`;
+}
+
 // ================================================================
 // GRAMAJES POR BAGUETTE — Config
 // ================================================================
 function renderBagGramajes(){
   const el = document.getElementById('bagGramajes'); if(!el) return;
   const gramajes = S.bagGramajes || DEFAULT_BAG_GRAMAJES;
-  let html = '';
-  Object.entries(BAG_NAMES).forEach(([key, name])=>{
+  el.innerHTML = BAG_ORDER.map(key=>{
     const comps = gramajes[key] || DEFAULT_BAG_GRAMAJES[key] || [];
-    html += `<div style="margin-bottom:20px;background:var(--surface2);border-radius:10px;padding:14px">
-      <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--dorado);margin-bottom:12px">${name}</div>
+    return `<div style="margin-bottom:20px;background:var(--surface2);border-radius:10px;padding:14px">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--dorado);margin-bottom:12px">${costoEsc(BAG_NAMES[key])}</div>
       <div id="bagComp_${key}">
-        ${comps.map((c,i)=>`
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px" id="bagRow_${key}_${i}">
-            <input type="text" value="${c.n}" placeholder="Ingrediente" style="flex:2;padding:7px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--crema);font-size:12px" onchange="updateBagComp('${key}',${i},'n',this.value)">
-            <input type="number" value="${c.g}" placeholder="g" style="width:70px;padding:7px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--crema);font-size:12px;text-align:right" onchange="updateBagComp('${key}',${i},'g',parseFloat(this.value)||0)">
-            <span style="font-size:10px;color:var(--gris);width:14px">g</span>
-            <button onclick="removeBagComp('${key}',${i})" style="background:rgba(220,30,30,.2);border:1px solid rgba(220,30,30,.3);color:#ff8888;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:11px">✕</button>
+        ${comps.map((c,i)=>`<div class="gr-row" id="bagRow_${key}_${i}">
+            <select aria-label="Ingrediente" onchange="setBagCompId('${key}',${i},this.value)">${opcionesComp(c.id)}</select>
+            <input type="number" inputmode="decimal" value="${c.g}" aria-label="Cantidad (g o piezas)" style="text-align:right" onchange="updateBagComp('${key}',${i},'g',parseFloat(this.value)||0)">
+            <button class="ci-btn" aria-label="Quitar" onclick="removeBagComp('${key}',${i})">✕</button>
+            ${c.id==='nuevo'||!c.id?'<div style="grid-column:1/-1;font-size:12px;color:var(--dorado-light)">⚠ Elige qué ingrediente es: sin eso no entra al costo ni al inventario.</div>':''}
           </div>`).join('')}
       </div>
-      <button onclick="addBagComp('${key}')" style="background:rgba(45,106,79,.15);border:1px solid rgba(45,106,79,.3);color:#5dba8a;border-radius:6px;padding:7px 12px;cursor:pointer;font-size:11px;margin-top:4px">+ Agregar ingrediente</button>
+      <button class="ci-btn" onclick="addBagComp('${key}')" style="margin-top:4px;color:#5dba8a">+ Agregar ingrediente</button>
     </div>`;
-  });
-  el.innerHTML = html; bloquearSiNoAndres(el);
+  }).join('');
+  bloquearSiNoAndres(el);
 }
 
 function updateBagComp(bagKey, idx, field, val){
   if(!puedeEditarCostos()) return renderBagGramajes();
   if(!S.bagGramajes) S.bagGramajes = JSON.parse(JSON.stringify(DEFAULT_BAG_GRAMAJES));
-  if(!S.bagGramajes[bagKey]) S.bagGramajes[bagKey] = [...DEFAULT_BAG_GRAMAJES[bagKey]];
+  if(!S.bagGramajes[bagKey]) S.bagGramajes[bagKey] = [...(DEFAULT_BAG_GRAMAJES[bagKey]||[])];
   S.bagGramajes[bagKey][idx][field] = val;
   saveS(); subirCfgCosto('bagGramajes');
 }
 
+// Opciones de ingrediente para una baguette: producto preparado, papas o insumo (con su unidad)
+function opcionesComp(sel){
+  const op=(id,n)=>`<option value="${id}" ${id===sel?'selected':''}>${costoEsc(n)}</option>`;
+  const prods=INV.map(p=>op(p.id,p.n)).join('');
+  const papas=op('papas_caja','Papas incluidas (en la caja)')+op('papas_top','Papas sobre el baguette');
+  const ins=INSUMOS.filter(p=>p.cat!=='Fondo').slice().sort((a,b)=>a.n.localeCompare(b.n,'es')).map(p=>op(p.id,p.n+(p.u==='pza'?' (pza)':''))).join('');
+  const conocido=!sel||sel==='nuevo'||INV.some(p=>p.id===sel)||PAPAS_COMP_IDS.includes(sel)||INSUMOS.some(p=>p.id===sel&&p.cat!=='Fondo');
+  return `${!sel||sel==='nuevo'?'<option value="nuevo" selected>Elige un ingrediente…</option>':''}${conocido?'':op(sel,insName(sel))}
+    <optgroup label="Producto preparado">${prods}</optgroup><optgroup label="Papas">${papas}</optgroup><optgroup label="Insumo directo">${ins}</optgroup>`;
+}
+function setBagCompId(bagKey, idx, id){
+  if(!puedeEditarCostos()) return renderBagGramajes();
+  if(!S.bagGramajes) S.bagGramajes = JSON.parse(JSON.stringify(DEFAULT_BAG_GRAMAJES));
+  if(!S.bagGramajes[bagKey]) S.bagGramajes[bagKey] = [...(DEFAULT_BAG_GRAMAJES[bagKey]||[])];
+  const c=S.bagGramajes[bagKey][idx]; if(!c) return;
+  const n=id==='papas_caja'?'Papas incluidas (en la caja)':id==='papas_top'?'Papas sobre el baguette':((INV.find(p=>p.id===id)||{}).n||insName(id));
+  S.bagGramajes[bagKey][idx]={...c,id,n};
+  saveS(); subirCfgCosto('bagGramajes'); renderBagGramajes();
+}
 function removeBagComp(bagKey, idx){
   if(!puedeEditarCostos()) return;
   if(!S.bagGramajes) S.bagGramajes = JSON.parse(JSON.stringify(DEFAULT_BAG_GRAMAJES));
+  if(!S.bagGramajes[bagKey]) S.bagGramajes[bagKey] = [...(DEFAULT_BAG_GRAMAJES[bagKey]||[])];
   S.bagGramajes[bagKey].splice(idx, 1);
   saveS(); subirCfgCosto('bagGramajes'); renderBagGramajes();
 }
@@ -7332,7 +7466,7 @@ function renderOperEditor(){
 }
 function renderConfigEditors(){
   armarConfigCategorias();
-  renderOperEditor(); renderCatInsEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
+  renderOperEditor(); renderCatInsEditor(); renderMenuEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
   const lv=S.levels;
   document.getElementById('cfgCritico').value=lv.critico;
   document.getElementById('cfgBajo').value=lv.bajo;
@@ -7349,7 +7483,7 @@ function renderConfigEditors(){
       <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
         <div>
           <div style="font-size:13px;font-weight:600;color:var(--crema)">${p.n}</div>
-          <div style="font-size:10px;color:var(--gris)">${(PROD_BAGUETTES[p.id]||[]).join(', ')||'—'}</div>
+          <div style="font-size:10px;color:var(--gris)">${prodBaguettes(p.id).join(', ')||'—'}</div>
         </div>
         <input type="number" id="equiv_${p.id}" value="${S.equiv[p.id]||0}" style="width:80px;padding:6px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--crema);font-size:12px;text-align:right" placeholder="g">
       </div>
