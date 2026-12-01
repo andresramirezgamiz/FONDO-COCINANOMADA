@@ -479,6 +479,15 @@ button:active,.btn:active,.pill:active,.fch:active,.pk-row:active{transform:scal
 .ci-btn:disabled{opacity:.45;cursor:default}
 .ci-prov{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 0}
 .ci-prov input{min-height:44px;width:100%;min-width:0}
+.rc-ing{display:grid;grid-template-columns:1fr 64px 70px;gap:6px;padding:8px 0;border-top:1px solid var(--border)}
+.rc-ing .desc{grid-column:1/3}
+.rc-ing select,.rc-ing input,.rc-2 input{min-height:44px;width:100%;min-width:0}
+.rc-ing select{font-size:14px;padding-left:8px;padding-right:4px}
+.rc-ing input[type=number]{padding-left:6px;padding-right:6px;text-align:right}
+.rc-ing .ci-btn{padding:0}
+.rc-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.rc-2 label{font-size:12px;color:var(--text3);display:block;margin-bottom:4px}
+.rc-costo{font-size:13px;color:var(--text2);margin:6px 0 8px;line-height:1.5}
 .mn-bag{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 0}
 .mn-bag input,.mn-paso input,.mn-add select,.gr-row select,.gr-row input{min-height:44px;width:100%;min-width:0}
 .mn-paso{display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:8px 0;border-top:1px solid var(--border)}
@@ -1159,6 +1168,12 @@ span.bol{cursor:default}
       <div class="inp-group"><label class="lbl" style="color:#5dba8a"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#6cc79a;margin-right:6px;vertical-align:-1px"></span> OK (g / ml)</label><input type="number" id="cfgInsOk" placeholder="2000"></div>
     </div>
     <div class="auto-nota">Se guarda solo al escribir</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-book"/></svg></span>Recetas y productos preparados</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Salsas, carnes, mayos y bases: nombre, mínimo en inventario, rendimiento e ingredientes de su receta. Lo que cambies aquí cambia el costo y lo que se descuenta al producir. Solo Andres lo cambia. Se guarda solo.</p>
+    <div id="recetasEditor"></div>
   </div>
 
   <div class="card">
@@ -2257,9 +2272,9 @@ function aplicarCatInsumos(){
 }
 function unitOfInv(id){const p=INV.find(x=>x.id===id);return p?p.u:'g';}
 function unitByName(n){
-  let p=INV.find(x=>x.n===n); if(p) return p.u;
-  p=INSUMOS.find(x=>x.n===n); if(p) return p.u;
-  const rk=Object.keys(R).find(k=>R[k].name===n); if(rk&&R[rk].invId) return unitOfInv(R[rk].invId);
+  let p=prodPorNombre(n); if(p) return p.u;
+  p=insPorNombre(n); if(p) return p.u;
+  const rk=recetaPorNombre(n); if(rk&&R[rk].invId) return unitOfInv(R[rk].invId);
   return 'g';
 }
 function pdiv(id){return unitOfIns(id)==='pza'?1:1000;}            // divisor del precio: $/kg, $/L o $/pza
@@ -2364,6 +2379,62 @@ const PROD_TO_RECIPE = {
   mayoajneg:'mayoajneg', mayonegra:'mayonegra', caviarmostaza:'caviarmostaza', mayotrufa:'mayotrufa', mayochipotle:'mayochipotle', mayodip:'mayodip',
   mantequillaentrecot:'mantequillaentrecot', cebolla_frita:'cebollafrita', colmorada:'colmorada'
 };
+// ----- Fase 2 · Recetas y productos preparados (config "recetas", solo Andres; supabase/016) -----
+// Sobre las recetas de siempre se aplica lo editado: nombre, tiempo, rendimiento e ingredientes de cada sub-receta,
+// y el nombre y el mínimo de cada producto preparado. Una receta con ingredientes editados se costea con esa
+// misma lista, que es la que se descuenta al producirla.
+const R_BASE=JSON.parse(JSON.stringify(R));
+const RECIPE_INSUMOS_BASE=JSON.parse(JSON.stringify(RECIPE_INSUMOS));
+const INV_BASE=INV.map(p=>({...p}));
+// Del aceite de freír solo cuenta para el costo lo que absorbe (ml por cada g de la base): ~3 ml por cada 120 g de pechuga
+const ACEITE_ABSORBIDO={polloempanizado:{aceite_freir:3/120}};
+const REC_UNIDADES=['g','ml','hojas','pzas'];
+function recetasCfg(){ const c=S.recetas||{}; return {rec:c.rec&&typeof c.rec==='object'?c.rec:{},prod:c.prod&&typeof c.prod==='object'?c.prod:{}}; }
+function esInsumo(id){ return INSUMOS.some(x=>x.id===id)||INSUMOS_ARCH.some(x=>x.id===id); }
+// Proporciones para el costo, sacadas de los ingredientes (por g de la base = el primer ingrediente)
+function ratiosDeReceta(rk,rec){
+  const base=(rec.ing[0]&&rec.ing[0].a)||1000, abs=ACEITE_ABSORBIDO[rk]||{}, out=[];
+  rec.ing.forEach(i=>{
+    const id=insIdForIng(i.k); if(!esInsumo(id)||id in abs||!(i.u==='g'||i.u==='ml'||i.u==='hojas')||!(i.a>0)) return;
+    out.push({id,ratio:(i.u==='hojas'?i.a*(HOJA_G[id]||0.4):i.a)/base});
+  });
+  Object.entries(abs).forEach(([id,r])=>{ if(rec.ing.some(i=>insIdForIng(i.k)===id)) out.push({id,ratio:r}); });
+  return out;
+}
+// Sub-recetas que hacen un producto preparado, en el orden del inventario
+function recetasSub(){ return [...new Set(INV.map(p=>PROD_TO_RECIPE[p.id]).filter(rk=>rk&&R[rk]))]; }
+function recetaDeProd(id){ return (PROD_TO_RECIPE[id]&&R[PROD_TO_RECIPE[id]])?PROD_TO_RECIPE[id]:Object.keys(R).find(k=>R[k].invId===id); }
+function aplicarRecetas(){
+  const c=recetasCfg();
+  Object.keys(R_BASE).forEach(rk=>{
+    const b=JSON.parse(JSON.stringify(R_BASE[rk])), e=c.rec[rk];
+    if(e){
+      if(e.name) b.name=String(e.name); if(e.tiempo) b.tiempo=String(e.tiempo);
+      if(e.rendPct>0) b.rendPct=+e.rendPct;
+      if(e.rindeG===0) delete b.rindeG; else if(e.rindeG>0) b.rindeG=+e.rindeG;
+      if(Array.isArray(e.ing)&&e.ing.length) b.ing=e.ing.map(i=>({k:String(i.k||'nuevo'),n:String(i.n||''),a:+i.a||0,u:REC_UNIDADES.includes(i.u)?i.u:'g',...(i.tok?{tok:String(i.tok)}:{})}));
+    }
+    R[rk]=b;
+    if(e&&Array.isArray(e.ing)&&e.ing.length) RECIPE_INSUMOS[rk]=ratiosDeReceta(rk,b);
+    else if(RECIPE_INSUMOS_BASE[rk]) RECIPE_INSUMOS[rk]=JSON.parse(JSON.stringify(RECIPE_INSUMOS_BASE[rk]));
+  });
+  INV.forEach(p=>{
+    const b=INV_BASE.find(x=>x.id===p.id), e=c.prod[p.id]||{}; if(!b) return;
+    p.n=e.n?String(e.n):b.n; p.min=e.min>=0&&e.min!==''&&e.min!=null?+e.min:b.min;
+  });
+  try{ _asCache=null; _oiCache=null; }catch(e){}
+}
+// Los movimientos del historial se guardan con el nombre del día: también se reconocen los nombres anteriores
+function nombresAntes(tipo,id){ const e=recetasCfg()[tipo][id]; return e&&Array.isArray(e.antes)?e.antes:[]; }
+function recetaPorNombre(n){ return Object.keys(R).find(k=>R[k].name===n)||Object.keys(R_BASE).find(k=>R_BASE[k].name===n||nombresAntes('rec',k).includes(n)); }
+function prodPorNombre(n){ return INV.find(p=>p.n===n)||INV.find(p=>{ const b=INV_BASE.find(x=>x.id===p.id); return (b&&b.n===n)||nombresAntes('prod',p.id).includes(n); }); }
+function insPorNombre(n){ const p=INSUMOS.find(x=>x.n===n); if(p) return p; const b=INSUMOS_BASE.find(x=>x.n===n); return b?INSUMOS.find(x=>x.id===b.id):null; }
+function nombresDeProd(id){
+  const out=new Set(), p=INV.find(x=>x.id===id), b=INV_BASE.find(x=>x.id===id);
+  [p&&p.n,b&&b.n,...nombresAntes('prod',id)].forEach(n=>n&&out.add(n));
+  Object.keys(R).forEach(k=>{ if(R[k].invId===id){ out.add(R[k].name); if(R_BASE[k]) out.add(R_BASE[k].name); nombresAntes('rec',k).forEach(n=>out.add(n)); } });
+  return out;
+}
 // Componentes que se cuentan por PIEZA (precio por pieza, no por kg)
 const PIECE_IDS = ['pan','contenedor','bolsa_papas'];
 // Plataformas de venta
@@ -2539,6 +2610,7 @@ async function initSB(){
         if(r.key==='fijos'&&Array.isArray(r.value)) S.fijos=r.value;
         if(r.key==='catInsumos'&&r.value&&!_catEditando){ S.catIns=r.value; aplicarCatInsumos(); }
         if(r.key==='proveedores'&&r.value&&!_catEditando) S.provs=r.value;
+        if(r.key==='recetas'&&r.value&&!_catEditando){ S.recetas=r.value; aplicarRecetas(); aplicarMenu(); }
         if(r.key==='menu'&&r.value&&!_catEditando){ S.menu=r.value; aplicarMenu(); }
         if(r.key==='oper'&&r.value&&!_operEditando){ const antes=JSON.stringify(S.oper); S.oper=r.value; if(JSON.stringify(S.oper)!==antes){ aplicarModosCfg(); applyModo(); if(document.getElementById('page-config')?.classList.contains('on')) renderOperEditor(); } }
         if(r.key==='importCfg') S.importCfg=r.value;
@@ -2675,9 +2747,9 @@ function loadS(){
     S.migU=p.migU||0;
     S.bagActive=p.bagActive||null;
     S.papasCfg=p.papasCfg||null;
-    S.pkg=p.pkg||{}; S.priceMeta=p.priceMeta||{}; S.provRules=p.provRules||{}; S.fin=p.fin||null; S.aparte=p.aparte||{}; S.fijos=p.fijos||null; S.oper=p.oper||null; S.catIns=p.catIns||null; S.provs=p.provs||null; S.menu=p.menu||null;
+    S.pkg=p.pkg||{}; S.priceMeta=p.priceMeta||{}; S.provRules=p.provRules||{}; S.fin=p.fin||null; S.aparte=p.aparte||{}; S.fijos=p.fijos||null; S.oper=p.oper||null; S.catIns=p.catIns||null; S.provs=p.provs||null; S.menu=p.menu||null; S.recetas=p.recetas||null;
   } else { S.prices={...DEFAULT_PRICES}; }
-  aplicarCatInsumos(); aplicarMenu();
+  aplicarCatInsumos(); aplicarRecetas(); aplicarMenu();
   INV.forEach(p=>{if(S.inv[p.id]===undefined)S.inv[p.id]=0});
   INSUMOS.forEach(p=>{if(S.insumos[p.id]===undefined)S.insumos[p.id]=0});
   if(!Object.keys(S.prices).length)S.prices={...DEFAULT_PRICES};
@@ -2699,7 +2771,7 @@ async function saveS(){
     targets:S.targets,bagGramajes:S.bagGramajes,bagTargets:S.bagTargets,
     salePrices:S.salePrices,commissions:S.commissions,empaques:S.empaques,
     ventas:S.ventas,empaqueStock:S.empaqueStock,insLotes:S.insLotes,prodLotes:S.prodLotes,compras:S.compras,platforms:S.platforms,insPres:S.insPres,migU:S.migU,bagActive:S.bagActive,papasCfg:S.papasCfg,pkg:S.pkg,
-    priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos,oper:S.oper,catIns:S.catIns,provs:S.provs,menu:S.menu
+    priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos,oper:S.oper,catIns:S.catIns,provs:S.provs,menu:S.menu,recetas:S.recetas
   }));
 }
 
@@ -2965,7 +3037,7 @@ function renderIngTable(){
 
 function rescale(idx,val){
   const rec=R[S.currentRec];
-  const orig=rec.ing[idx].a;
+  const orig=rec.ing[idx].a; if(!(orig>0)) return;
   const nf=parseFloat(val)/orig;
   if(isNaN(nf)||nf<=0)return;
   S.scaleFactor=nf;
@@ -3104,6 +3176,7 @@ function renderStep(){
   // Cantidades derivadas que también escalan: {ingrediente*0.25} (una fracción) y {rinde} (lo que debe quedar)
   txt=txt.replace(/\{([a-z_0-9]+)\*([\d.]+)\}/g,(m,k,fr)=>{ const ing=S.guide.scaledIng.find(i=>(i.tok||i.k)===k); return ing?'<span class="sq">'+fmtQ(Math.round(ing.scaled*parseFloat(fr)),ing.u)+'</span>':m; });
   txt=txt.split('{rinde}').join('<span class="sq">'+fmtQ(Math.round(rindeReceta(S.guide.recKey)*(S.scaleFactor||1)),unitOfInv(rec.invId))+'</span>');
+  txt=txt.replace(/\{[a-z_0-9]+(\*[\d.]+)?\}/g,'—');   // ingrediente que ya no está en la receta
 
   // Build ingredient reference
   const ingHtml=S.guide.scaledIng.map(i=>`<span class="ingr-tag">${i.n}: <b>${fmtQ(i.scaled,i.u)}</b></span>`).join('');
@@ -3409,8 +3482,8 @@ function renderDash(){
 // ================================================================
 // Encuentra el último movimiento de producción de un producto final
 function lastMadeFor(prodId){
-  const recipeNames = Object.keys(R).filter(k=>R[k].invId===prodId).map(k=>R[k].name);
-  const entry = S.hist.find(h=>h.tipo==='entrada' && recipeNames.includes(h.nombre));
+  const recipeNames = nombresDeProd(prodId);
+  const entry = S.hist.find(h=>h.tipo==='entrada' && recipeNames.has(h.nombre));
   return entry ? entry.time : null;
 }
 
@@ -3548,15 +3621,15 @@ async function confirmDeleteHist(idx){
   }
   // Revertir en inventario producto final. Las producciones del Recetario se guardan con el nombre de la receta
   // ("Mantequilla Entrecôt (Café de París)"), no con el del producto: se busca también por receta.
-  const recK=Object.keys(R).find(k=>R[k].name===h.nombre);
-  const prod=INV.find(p=>p.n===h.nombre)||(recK&&INV.find(p=>p.id===R[recK].invId));
+  const recK=recetaPorNombre(h.nombre);
+  const prod=prodPorNombre(h.nombre)||(recK&&INV.find(p=>p.id===R[recK].invId));
   if(prod){
     if(h.tipo==='entrada'){ S.inv[prod.id]=Math.max(0,(S.inv[prod.id]||0)-h.total); consumirProdLote(prod.id,h.total); }
     else { S.inv[prod.id]=(S.inv[prod.id]||0)+h.total; addProdLote(prod.id,h.total,0); }
     await saveInvToDB(prod.id);
   }
   // Revertir en insumos
-  const ins=INSUMOS.find(p=>p.n===h.nombre);
+  const ins=insPorNombre(h.nombre);
   if(ins) await movInsumos({[ins.id]:h.total},h.tipo==='entrada'?-1:1,'ajuste',`Borrado de movimiento: ${h.tipo} ${h.nombre} ${h.time}`);
   // Borrar del historial
   S.hist.splice(idx,1);
@@ -5325,7 +5398,7 @@ function insOculto(id){ return _soloInactivas().ins.has(id); }
 const CFG_CATS=[
   ['Operación',['Horario, días y modos']],
   ['Catálogos',['Insumos y proveedores','Menú: baguettes y armado']],
-  ['Baguettes y recetas',['Baguettes activas','Gramajes por Baguette','Equivalencias','Papas a la francesa']],
+  ['Baguettes y recetas',['Baguettes activas','Recetas y productos preparados','Gramajes por Baguette','Equivalencias','Papas a la francesa']],
   ['Precios y costos',['Precios y proveedores','Finanzas y alertas']],
   ['Canales y comisiones',['Precios de venta y comisiones']],
   ['Empaques',['Empaques']],
@@ -7032,6 +7105,100 @@ function extrasHtml(es,dis){
 }
 function armadoOriginal(k){ if(!confirm('¿Regresar al armado original de '+BAG_NAMES[k]+'?')) return; guardarMenu(m=>{ delete m.armado[k]; }); }
 let _menuAbierta=null;
+// ----- Editor de recetas y productos preparados (solo Andres; se guarda solo) -----
+let _recAbierta=null;
+function guardarRecetas(cambio){
+  if(!puedeEditarCostos()){ renderRecetasEditor(); return false; }
+  const c=recetasCfg(); cambio(c); S.recetas=c; aplicarRecetas(); aplicarMenu(); saveS(); subirCat('recetas',S.recetas);
+  renderRecetasEditor();
+  try{ renderRecMenu(); if(S.currentRec&&R[S.currentRec]&&document.getElementById('ingBody')){ renderIngTable(); updateOutputs(); } renderDash(); refreshShopping(); }catch(e){}
+  return true;
+}
+function recEd(c,rk){ return c.rec[rk]||(c.rec[rk]={}); }
+function recIngEd(c,rk){ const e=recEd(c,rk); if(!Array.isArray(e.ing)) e.ing=JSON.parse(JSON.stringify(R[rk].ing)); return e.ing; }
+function conAntes(e,viejo,nuevo){ if(viejo&&viejo!==nuevo){ e.antes=[...new Set([...(e.antes||[]),viejo])].filter(x=>x!==nuevo); } }
+function recCampo(rk,campo,v){
+  guardarRecetas(c=>{
+    const e=recEd(c,rk);
+    if(campo==='name'){ v=String(v||'').trim(); if(!v) return; conAntes(e,R[rk].name,v); e.name=v; }
+    else if(campo==='tiempo'){ v=String(v||'').trim(); if(v) e.tiempo=v; }
+    else if(campo==='rendPct'){ const x=parseFloat(v); if(x>0&&x<=200) e.rendPct=x/100; else showToast('El rendimiento va de 1 a 200 %.'); }
+    else if(campo==='rindeG'){ const x=parseFloat(v); e.rindeG=x>0?x:0; }
+  });
+}
+function prodCampo(id,campo,v){
+  guardarRecetas(c=>{
+    const e=c.prod[id]||(c.prod[id]={});
+    if(campo==='n'){ v=String(v||'').trim(); if(!v) return; const p=INV.find(x=>x.id===id);
+      if(INV.some(x=>x.id!==id&&x.n.toLowerCase()===v.toLowerCase())) return showToast('Ya hay un producto con ese nombre.');
+      conAntes(e,p&&p.n,v); e.n=v; }
+    else if(campo==='min'){ const x=parseFloat(v); if(x>=0) e.min=x; }
+  });
+}
+function slugOtro(n){ return 'otro_'+(String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,24)||'ingrediente'); }
+function recIngCampo(rk,i,campo,v){
+  guardarRecetas(c=>{
+    const ing=recIngEd(c,rk), x=ing[i]; if(!x) return;
+    if(campo==='k'){
+      if(!x.tok&&x.k!=='nuevo') x.tok=x.k;   // los pasos siguen mostrando la cantidad de este renglón
+      if(v==='__otro'){ x.k=slugOtro(x.n); }
+      else { x.k=v; x.n=insName(v); if(INS_PZA[v]&&INS_PZA[v].eq>0) x.u='g'; else if(INS_ML.has(v)) x.u='ml'; else if(x.u==='ml') x.u='g'; }
+    }
+    else if(campo==='a'){ const a=parseFloat(v); x.a=a>=0?a:0; }
+    else if(campo==='u'){ if(REC_UNIDADES.includes(v)) x.u=v; }
+    else if(campo==='n'){ x.n=String(v||'').trim(); if(!esInsumo(insIdForIng(x.k))&&x.k!=='nuevo'&&/^otro_/.test(x.k)) x.k=slugOtro(x.n); }
+  });
+}
+function recIngAgregar(rk){ guardarRecetas(c=>{ recIngEd(c,rk).push({k:'nuevo',n:'',a:0,u:'g'}); }); }
+function recIngQuitar(rk,i){
+  const ing=R[rk].ing; if(ing.length<=1) return showToast('La receta necesita al menos un ingrediente.');
+  if(i===0&&!confirm('El primer ingrediente es la base de la receta. ¿Quitarlo? El siguiente pasa a ser la base.')) return;
+  guardarRecetas(c=>{ recIngEd(c,rk).splice(i,1); });
+}
+function recOriginal(rk){
+  if(!confirm('¿Volver a la receta original de '+R_BASE[rk].name+'? Se pierden los cambios de esta receta.')) return;
+  guardarRecetas(c=>{ const e={antes:(c.rec[rk]||{}).antes||[]}; conAntes(e,R[rk].name,R_BASE[rk].name); delete c.rec[rk]; if(e.antes.length) c.rec[rk]=e; });
+}
+function opcionesIngReceta(k){
+  const id=insIdForIng(k), op=(v,n,sel)=>`<option value="${v}" ${sel?'selected':''}>${costoEsc(n)}</option>`;
+  const lista=INSUMOS.filter(p=>p.cat!=='Fondo').slice().sort((a,b)=>a.n.localeCompare(b.n,'es'));
+  const conocido=lista.some(p=>p.id===id), arch=!conocido&&INSUMOS_ARCH.some(p=>p.id===id);
+  return `${k==='nuevo'?'<option value="nuevo" selected>Elige un insumo…</option>':''}${arch?op(id,insName(id)+' (archivado)',true):''}
+    ${lista.map(p=>op(p.id,p.n+(p.u==='pza'?' (pza)':''),p.id===id)).join('')}
+    ${op('__otro','Otro: no se costea ni se descuenta (agua…)',k!=='nuevo'&&!conocido&&!arch)}`;
+}
+function renderRecetasEditor(){
+  const el=document.getElementById('recetasEditor'); if(!el) return;
+  const es=S.activeUser==='Andres', dis=es?'':'disabled', c=recetasCfg();
+  el.innerHTML=`${es?'':'<div class="empty-note" style="margin-bottom:8px">Solo Andres cambia las recetas. Aquí puedes consultarlas.</div>'}
+    <p style="font-size:12px;color:var(--text3);margin:0 0 6px;line-height:1.45">El primer ingrediente es la base: las demás cantidades son para esa cantidad. Las papas se configuran en Papas a la francesa.</p>
+    ${recetasSub().map(rk=>{ const r=R[rk], p=INV.find(x=>x.id===r.invId), u=unitOfInv(r.invId), e=c.rec[rk], ed=!!(e&&(e.ing||e.name||e.tiempo||e.rendPct||e.rindeG!=null)), pe=p&&c.prod[p.id]&&(c.prod[p.id].n||c.prod[p.id].min!=null);
+      return `<details class="ci-cat" ${_recAbierta===rk?'open':''} ontoggle="if(this.open)_recAbierta='${rk}'"><summary>${costoEsc(p?p.n:r.name)}${ed||pe?' · <span class="tag">editado</span>':''}${r.ing.some(i=>i.k==='nuevo')?' · <span class="tag tag-warn">incompleto</span>':''}</summary>
+      ${p?`<div class="lbl" style="margin-top:6px">Producto en inventario</div>
+      <div class="rc-2"><div><label for="rcP_${p.id}">Nombre</label><input type="text" id="rcP_${p.id}" value="${costoEsc(p.n)}" ${dis} onchange="prodCampo('${p.id}','n',this.value)"></div>
+        <div><label for="rcM_${p.id}">Mínimo (${u})</label><input type="number" inputmode="decimal" id="rcM_${p.id}" value="${p.min}" ${dis} onchange="prodCampo('${p.id}','min',this.value)"></div></div>`:''}
+      <div class="lbl">Receta</div>
+      <div class="rc-2"><div><label for="rcN_${rk}">Nombre</label><input type="text" id="rcN_${rk}" value="${costoEsc(r.name)}" ${dis} onchange="recCampo('${rk}','name',this.value)"></div>
+        <div><label for="rcT_${rk}">Tiempo</label><input type="text" id="rcT_${rk}" value="${costoEsc(r.tiempo)}" ${dis} onchange="recCampo('${rk}','tiempo',this.value)"></div></div>
+      <div class="rc-2"><div><label for="rcR_${rk}">Rinde medido (${u})</label><input type="number" inputmode="decimal" id="rcR_${rk}" value="${r.rindeG>0?r.rindeG:''}" placeholder="sin medir" ${dis} onchange="recCampo('${rk}','rindeG',this.value)"></div>
+        <div><label for="rcPc_${rk}">Rendimiento %</label><input type="number" inputmode="decimal" id="rcPc_${rk}" value="${Math.round((r.rendPct||1)*1000)/10}" ${dis} ${r.rindeG>0?'title="Se usa el rinde medido"':''} onchange="recCampo('${rk}','rendPct',this.value)"></div></div>
+      <div class="rc-costo">Rinde ~<b>${fmtQ(Math.round(rindeReceta(rk)),u)}</b>${r.rindeG>0?' (medido)':' (estimado con el %)'} · costo <b>${p?fmtM(costPerGRecipe(p.id)*1000,2):'—'}/${u==='ml'?'L':'kg'}</b></div>
+      ${r.todo?`<div style="font-size:12px;color:var(--dorado-light);margin-bottom:6px">Pendiente: ${costoEsc(r.todo)}</div>`:''}
+      ${ACEITE_ABSORBIDO[rk]?'<div style="font-size:12px;color:var(--text3);margin-bottom:6px">Del aceite de freír, el costo solo cuenta lo que absorbe (~3 ml por cada 120 g de la base); al producir se descuenta todo.</div>':''}
+      <div class="lbl">Ingredientes</div>
+      ${r.ing.map((x,i)=>`<div class="rc-ing">
+        <select aria-label="Insumo" ${dis} onchange="recIngCampo('${rk}',${i},'k',this.value)">${opcionesIngReceta(x.k)}</select>
+        <input type="number" inputmode="decimal" value="${x.a}" aria-label="Cantidad" ${dis} onchange="recIngCampo('${rk}',${i},'a',this.value)">
+        <select aria-label="Unidad" ${dis} onchange="recIngCampo('${rk}',${i},'u',this.value)">${REC_UNIDADES.map(v=>`<option ${v===x.u?'selected':''}>${v}</option>`).join('')}</select>
+        <input type="text" class="desc" value="${costoEsc(x.n)}" placeholder="Cómo se lee en la receta" aria-label="Descripción" ${dis} onchange="recIngCampo('${rk}',${i},'n',this.value)">
+        <button class="ci-btn" ${dis} aria-label="Quitar ingrediente" onclick="recIngQuitar('${rk}',${i})">✕</button>
+        ${i===0?'<div style="grid-column:1/-1;font-size:11.5px;color:var(--text3)">Base de la receta</div>':''}
+        ${x.k==='nuevo'?'<div style="grid-column:1/-1;font-size:12px;color:var(--dorado-light)">⚠ Elige qué insumo es: sin eso no entra al costo ni se descuenta.</div>':''}
+      </div>`).join('')}
+      ${es?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px"><button class="ci-btn" style="color:#5dba8a" onclick="recIngAgregar('${rk}')">+ Ingrediente</button>${e&&(e.ing||e.name||e.tiempo||e.rendPct||e.rindeG!=null)?`<button class="ci-btn" onclick="recOriginal('${rk}')">Volver a la receta original</button>`:''}</div>`:''}
+    </details>`; }).join('')}
+    <div class="auto-nota">Se guarda solo</div>`;
+}
 function renderMenuEditor(){
   const el=document.getElementById('menuEditor'); if(!el) return;
   const es=S.activeUser==='Andres', dis=es?'':'disabled', m=menuCfg(), G=S.bagGramajes||DEFAULT_BAG_GRAMAJES;
@@ -7184,7 +7351,7 @@ function calcBagShoppingList(){
       }
 
       // Buscar si este componente tiene receta de insumos
-      const recKey = Object.keys(R).find(k=>R[k].invId===c.id);
+      const recKey = recetaDeProd(c.id);
       const ins = recKey ? RECIPE_INSUMOS[recKey] : null;
 
       if(ins && recKey){
@@ -7278,7 +7445,7 @@ function calcShoppingList(){
     const target=S.targets[p.id]||0;
     const falta=Math.max(0,target-stock);
     if(falta<=0)return;
-    const recKey=Object.keys(R).find(k=>R[k].invId===p.id);
+    const recKey=recetaDeProd(p.id);
     const ins=recKey?RECIPE_INSUMOS[recKey]:null;
     if(ins&&recKey){
       const rec=R[recKey];
@@ -7505,7 +7672,7 @@ function renderOperEditor(){
 }
 function renderConfigEditors(){
   armarConfigCategorias();
-  renderOperEditor(); renderCatInsEditor(); renderMenuEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
+  renderOperEditor(); renderCatInsEditor(); renderMenuEditor(); renderRecetasEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
   const lv=S.levels;
   document.getElementById('cfgCritico').value=lv.critico;
   document.getElementById('cfgBajo').value=lv.bajo;
@@ -7802,8 +7969,7 @@ function papasSummaryHtml(){
 
 // ---------------- STOCK CON FECHA ----------------
 function lastStockTs(id){
-  const p=INV.find(x=>x.id===id); const names=new Set(); if(p) names.add(p.n);
-  Object.keys(R).forEach(k=>{ if(R[k].invId===id) names.add(R[k].name); });
+  const names=nombresDeProd(id);
   let t=0; (S.hist||[]).forEach(h=>{ if(h&&h.tipo==='entrada'&&names.has(h.nombre)&&h.ts>t) t=h.ts; });
   (S.prodLotes&&S.prodLotes[id]||[]).forEach(l=>{ if(l.ts>t) t=l.ts; });
   return t||0;
