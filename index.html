@@ -466,6 +466,19 @@ button:active,.btn:active,.pill:active,.fch:active,.pk-row:active{transform:scal
 .oper-horas{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--text2)}
 .oper-horas label{display:flex;flex-direction:column;gap:4px}
 .oper-horas input{min-height:44px;width:100%;min-width:0;padding:8px 6px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font:15px var(--sans);color-scheme:dark}
+.ci-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ci-form input,.ci-form select,.ci-row input{min-height:44px;width:100%;min-width:0}
+.ci-form .full{grid-column:1/-1}
+.ci-cat{border-bottom:1px solid var(--border)}
+.ci-cat>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--crema)}
+.ci-row{display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px 0;border-top:1px solid var(--border)}
+.ci-row .ci-nom,.ci-row .ci-uso{grid-column:1/-1}
+.ci-row .ci-uso{font-size:12px;color:var(--text3);line-height:1.4}
+.ci-row .ci-pie{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--text3)}
+.ci-btn{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border);background:transparent;color:var(--text2);font:600 13px var(--sans);cursor:pointer;white-space:nowrap}
+.ci-btn:disabled{opacity:.45;cursor:default}
+.ci-prov{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 0}
+.ci-prov input{min-height:44px;width:100%;min-width:0}
 .oper-num{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:13px;color:var(--text2)}
 .oper-num input{min-height:44px;width:90px}
 .tbl.hoja th,.tbl.hoja td{padding:5px 6px}
@@ -1155,6 +1168,12 @@ span.bol{cursor:default}
     <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-clock"/></svg></span>Horario, días y modos</div>
     <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Qué días abren y a qué hora, qué días producen y qué pantallas lleva cada modo. Lo pueden cambiar los tres socios. Se guarda solo.</p>
     <div id="operEditor"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-leaf"/></svg></span>Insumos y proveedores</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Agrega insumos nuevos, cámbiales nombre o categoría, archiva los que ya no usas y edita la lista de proveedores. Solo Andres lo cambia. Se guarda solo. Los precios se editan en Precios y proveedores.</p>
+    <div id="catInsEditor"></div>
   </div>
 
   <div class="card">
@@ -2206,7 +2225,28 @@ const INV_ML=new Set(['aupoivre','salsavodka','caldo']);
 const INS_PRES_DEFAULT={crema_lyncott:400,limon:30,pan:1,huevo:1,aceite_trufa_aroma:250};
 INSUMOS.forEach(p=>{p.u=INS_PZA[p.id]?'pza':(INS_ML.has(p.id)?'ml':'g');});
 INV.forEach(p=>{p.u=INV_ML.has(p.id)?'ml':'g';});
-function unitOfIns(id){const p=INSUMOS.find(x=>x.id===id);return p?p.u:'g';}
+function unitOfIns(id){const p=INSUMOS.find(x=>x.id===id)||INSUMOS_ARCH.find(x=>x.id===id);return p?p.u:'g';}
+// ----- Fase 2 · Catálogo de insumos (config "catInsumos", solo Andres; supabase/016) -----
+// Sobre los insumos de siempre se aplican: los nuevos, los cambios de nombre o categoría y los archivados.
+// La unidad (g, ml o pza) no se cambia en un insumo que ya existe: cambiaría cómo se cuenta su inventario.
+const INSUMOS_BASE=INSUMOS.map(x=>({...x}));
+let INSUMOS_ARCH=[];
+function catIns(){ const c=S.catIns||{}; return {nuevos:Array.isArray(c.nuevos)?c.nuevos:[],cambios:c.cambios||{},arch:c.arch||{}}; }
+function aplicarCatInsumos(){
+  const c=catIns(), todos=INSUMOS_BASE.map(x=>({...x,...(c.cambios[x.id]||{}),id:x.id,u:x.u}));
+  c.nuevos.forEach(n=>{
+    if(!n||!n.id||todos.some(x=>x.id===n.id)) return;
+    const u=['g','ml','pza'].includes(n.u)?n.u:'g';
+    todos.push({n:n.n||n.id,cat:n.cat||'Abarrotes',precio:+n.precio||0,...(c.cambios[n.id]||{}),id:n.id,u,nuevo:true});
+    if(u==='ml') INS_ML.add(n.id);
+    if(u==='pza') INS_PZA[n.id]={eq:+n.eq||0};
+  });
+  INSUMOS.length=0; INSUMOS_ARCH=[];
+  todos.forEach(x=>(c.arch[x.id]?INSUMOS_ARCH:INSUMOS).push(x));
+  if(S.insumos) INSUMOS.forEach(p=>{ if(S.insumos[p.id]===undefined) S.insumos[p.id]=0; });
+  if(S.prices) INSUMOS.forEach(p=>{ if(S.prices[p.id]==null) S.prices[p.id]=p.precio||0; });
+  try{ _asCache=null; _oiCache=null; }catch(e){}
+}
 function unitOfInv(id){const p=INV.find(x=>x.id===id);return p?p.u:'g';}
 function unitByName(n){
   let p=INV.find(x=>x.n===n); if(p) return p.u;
@@ -2489,6 +2529,8 @@ async function initSB(){
         if(r.key==='provRules') S.provRules={...(S.provRules||{}),...r.value};
         if(r.key==='aparte') S.aparte={...(S.aparte||{}),...r.value};
         if(r.key==='fijos'&&Array.isArray(r.value)) S.fijos=r.value;
+        if(r.key==='catInsumos'&&r.value&&!_catEditando){ S.catIns=r.value; aplicarCatInsumos(); }
+        if(r.key==='proveedores'&&r.value&&!_catEditando) S.provs=r.value;
         if(r.key==='oper'&&r.value&&!_operEditando){ const antes=JSON.stringify(S.oper); S.oper=r.value; if(JSON.stringify(S.oper)!==antes){ aplicarModosCfg(); applyModo(); if(document.getElementById('page-config')?.classList.contains('on')) renderOperEditor(); } }
         if(r.key==='importCfg') S.importCfg=r.value;
         if(r.key==='bolsas'&&r.value){ S.bolsas=r.value; try{ localStorage.setItem('fondo_bolsas',JSON.stringify(r.value)); }catch(e){} }
@@ -2624,8 +2666,9 @@ function loadS(){
     S.migU=p.migU||0;
     S.bagActive=p.bagActive||null;
     S.papasCfg=p.papasCfg||null;
-    S.pkg=p.pkg||{}; S.priceMeta=p.priceMeta||{}; S.provRules=p.provRules||{}; S.fin=p.fin||null; S.aparte=p.aparte||{}; S.fijos=p.fijos||null; S.oper=p.oper||null;
+    S.pkg=p.pkg||{}; S.priceMeta=p.priceMeta||{}; S.provRules=p.provRules||{}; S.fin=p.fin||null; S.aparte=p.aparte||{}; S.fijos=p.fijos||null; S.oper=p.oper||null; S.catIns=p.catIns||null; S.provs=p.provs||null;
   } else { S.prices={...DEFAULT_PRICES}; }
+  aplicarCatInsumos();
   INV.forEach(p=>{if(S.inv[p.id]===undefined)S.inv[p.id]=0});
   INSUMOS.forEach(p=>{if(S.insumos[p.id]===undefined)S.insumos[p.id]=0});
   if(!Object.keys(S.prices).length)S.prices={...DEFAULT_PRICES};
@@ -2647,7 +2690,7 @@ async function saveS(){
     targets:S.targets,bagGramajes:S.bagGramajes,bagTargets:S.bagTargets,
     salePrices:S.salePrices,commissions:S.commissions,empaques:S.empaques,
     ventas:S.ventas,empaqueStock:S.empaqueStock,insLotes:S.insLotes,prodLotes:S.prodLotes,compras:S.compras,platforms:S.platforms,insPres:S.insPres,migU:S.migU,bagActive:S.bagActive,papasCfg:S.papasCfg,pkg:S.pkg,
-    priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos,oper:S.oper
+    priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos,oper:S.oper,catIns:S.catIns,provs:S.provs
   }));
 }
 
@@ -5271,6 +5314,7 @@ function insOculto(id){ return _soloInactivas().ins.has(id); }
 // ----- Configuración por categorías: tocas una y se abre; las demás se cierran -----
 const CFG_CATS=[
   ['Operación',['Horario, días y modos']],
+  ['Catálogos',['Insumos y proveedores']],
   ['Baguettes y recetas',['Baguettes activas','Gramajes por Baguette','Equivalencias','Papas a la francesa']],
   ['Precios y costos',['Precios y proveedores','Finanzas y alertas']],
   ['Canales y comisiones',['Precios de venta y comisiones']],
@@ -7137,6 +7181,122 @@ function setPapasCfg(f,v){
 // ================================================================
 // CONFIG EDITORS
 // ================================================================
+// ----- Insumos y proveedores (Fase 2). Solo Andres; se guarda solo -----
+let _catEditando=false, _catT={};
+function subirCat(clave,valor){
+  _catEditando=true; clearTimeout(_catT[clave]);
+  _catT[clave]=setTimeout(async()=>{ const ok=await saveCfgToDB(clave,valor); _catEditando=false; if(ok) showToast('Guardado ✓'); else if(getSB()) avisoNube('catálogo de insumos y proveedores',{message:'no se pudo guardar'}); else showToast('Guardado en este celular'); },600);
+}
+function guardarCatIns(cambio){
+  if(!puedeEditarCostos()) return false;
+  const c=catIns(); cambio(c); S.catIns=c; aplicarCatInsumos(); saveS(); subirCat('catInsumos',S.catIns);
+  renderPriceBookEditor(); try{ refreshShopping(); }catch(e){}
+  return true;
+}
+function slugInsumo(n){
+  const base=String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)||'insumo';
+  let id=base, i=2; const usado=x=>INSUMOS.some(p=>p.id===x)||INSUMOS_ARCH.some(p=>p.id===x)||INV.some(p=>p.id===x)||R[x];
+  while(usado(id)) id=base+'_'+(i++);
+  return id;
+}
+// Dónde se usa un insumo: recetas, baguettes, papas, extras de venta. Si se usa, no se puede archivar.
+function insumoEnUso(id){
+  const out=new Set(), G=S.bagGramajes||DEFAULT_BAG_GRAMAJES;
+  Object.entries(RECIPE_INSUMOS).forEach(([rk,ins])=>{ if(R[rk]&&ins.some(i=>i.id===id)) out.add(R[rk].name); });
+  Object.keys(G).forEach(b=>{ if((G[b]||[]).some(c=>c.id===id)) out.add('Baguette '+(BAG_NAMES[b]||b)); });
+  if(Object.keys(papasNeeds(100,'parmtrufa')).includes(id)) out.add('Papas a la francesa');
+  Object.values(VENTA_EXTRAS).forEach(x=>{ if(x.comps.some(c=>c.id===id)) out.add(x.n); });
+  if(PIECE_IDS.includes(id)) out.add('Baguettes (por pieza)');
+  return [...out];
+}
+function agregarInsumoUI(){
+  const v=k=>(document.getElementById(k)?.value||'').trim();
+  const n=v('ciNombre'), cat=v('ciCat')||'Abarrotes', u=v('ciU')||'g', precio=parseFloat(v('ciPrecio')), eq=parseFloat(v('ciEq'));
+  if(!n) return showToast('Escribe el nombre del insumo.');
+  if([...INSUMOS,...INSUMOS_ARCH].some(p=>p.n.toLowerCase()===n.toLowerCase())) return showToast('Ya existe un insumo con ese nombre.');
+  if(v('ciPrecio')&&!(precio>=0)) return showToast('El precio debe ser un número.');
+  const id=slugInsumo(n);
+  const ok=guardarCatIns(c=>{ c.nuevos.push({id,n,cat,u,eq:u==='pza'&&eq>0?eq:0,precio:precio>0?precio:0}); });
+  if(!ok) return;
+  if(precio>0) setPriceCfg(id,precio);
+  renderCatInsEditor();
+  showToast(precio>0?`✓ ${n} agregado`:`✓ ${n} agregado sin precio: captúralo en Precios y proveedores`);
+}
+function ciCambio(id,campo,val){
+  val=String(val||'').trim(); if(!val) return renderCatInsEditor();
+  if(campo==='n'&&[...INSUMOS,...INSUMOS_ARCH].some(p=>p.id!==id&&p.n.toLowerCase()===val.toLowerCase())){ showToast('Ya existe un insumo con ese nombre.'); return renderCatInsEditor(); }
+  if(!guardarCatIns(c=>{ c.cambios[id]={...(c.cambios[id]||{}),[campo]:val}; })) return renderCatInsEditor();
+  if(campo==='cat') renderCatInsEditor();
+}
+function ciArchivar(id,arch){
+  if(arch){
+    const uso=insumoEnUso(id); if(uso.length) return showToast('No se puede archivar: se usa en '+uso.join(', ')+'.');
+    if((S.insumos[id]||0)>0) return showToast(`Todavía hay ${fmtQ(S.insumos[id],unitOfIns(id))} en stock: gástalo o regístralo como merma antes de archivar.`);
+  }
+  if(guardarCatIns(c=>{ if(arch) c.arch[id]=true; else delete c.arch[id]; })) renderCatInsEditor();
+}
+function ciFiltrar(q){
+  q=(q||'').toLowerCase().trim(); const el=document.getElementById('catInsEditor'); if(!el) return;
+  el.querySelectorAll('.ci-cat').forEach(d=>{ let vis=0; d.querySelectorAll('.ci-row').forEach(r=>{ const ok=!q||r.dataset.n.includes(q); r.style.display=ok?'':'none'; if(ok) vis++; }); d.style.display=vis?'':'none'; if(q) d.open=vis>0; });
+}
+function guardarProvs(lista,reglas){
+  if(!puedeEditarCostos()) return false;
+  S.provs={lista}; saveS(); subirCat('proveedores',S.provs);
+  if(reglas){ S.provRules=reglas; saveS(); saveCfgToDB('provRules',S.provRules); }
+  renderCatInsEditor(); renderPriceBookEditor(); try{ refreshShopping(); }catch(e){}
+  return true;
+}
+function provAgregar(){
+  const i=document.getElementById('provNuevo'), n=(i?.value||'').trim(); if(!n) return showToast('Escribe el nombre del proveedor.');
+  const l=provLista(); if(l.some(x=>x.toLowerCase()===n.toLowerCase())||n==='Mejor precio') return showToast('Ese proveedor ya está.');
+  guardarProvs(l.concat(n));
+}
+function provRenombrar(i,val){
+  const l=provLista(), viejo=l[i], n=String(val||'').trim();
+  if(!n||n===viejo) return renderCatInsEditor();
+  if(l.some((x,j)=>j!==i&&x.toLowerCase()===n.toLowerCase())||n==='Mejor precio'){ showToast('Ese proveedor ya está.'); return renderCatInsEditor(); }
+  const reglas={...(S.provRules||{})}; [...INSUMOS,...INSUMOS_ARCH].forEach(p=>{ if(provRule(p.id)===viejo) reglas[p.id]=n; });
+  l[i]=n; guardarProvs(l,reglas);
+}
+function provQuitar(i){
+  const l=provLista(), n=l[i], ids=[...INSUMOS,...INSUMOS_ARCH].map(p=>p.id).filter(id=>provRule(id)===n);
+  if(ids.length&&!confirm(`${ids.length} insumo(s) se compran en ${n}. Si lo quitas, pasan a "Mejor precio". ¿Quitar ${n}?`)) return;
+  const reglas={...(S.provRules||{})}; ids.forEach(id=>{ reglas[id]='Mejor precio'; });   // explícito: si no, volvería al proveedor de siempre
+  l.splice(i,1); guardarProvs(l,ids.length?reglas:null);
+}
+function provSubir(i){ if(i<1) return; const l=provLista(); [l[i-1],l[i]]=[l[i],l[i-1]]; guardarProvs(l); }
+function renderCatInsEditor(){
+  const el=document.getElementById('catInsEditor'); if(!el) return;
+  const es=S.activeUser==='Andres', dis=es?'':'disabled', U={g:'g · precio por kg',ml:'ml · precio por L',pza:'pieza · precio por pieza'};
+  const visibles=INSUMOS.filter(p=>p.cat!=='Fondo'), cats=[...new Set(visibles.map(p=>p.cat))].sort((a,b)=>a.localeCompare(b,'es'));
+  const fila=p=>{ const uso=insumoEnUso(p.id); return `<div class="ci-row" data-n="${costoEsc(p.n.toLowerCase())}">
+      <input class="ci-nom" type="text" value="${costoEsc(p.n)}" aria-label="Nombre" ${dis} onchange="ciCambio('${p.id}','n',this.value)">
+      <input type="text" list="ciCats" value="${costoEsc(p.cat)}" aria-label="Categoría" ${dis} onchange="ciCambio('${p.id}','cat',this.value)">
+      <button class="ci-btn" ${dis} ${uso.length?'disabled title="Se usa en recetas o baguettes"':''} onclick="ciArchivar('${p.id}',true)">Archivar</button>
+      <div class="ci-uso">${U[p.u]||p.u}${p.nuevo?' · <span class="tag">nuevo</span>':''}${uso.length?' · se usa en '+costoEsc(uso.slice(0,2).join(', '))+(uso.length>2?' y '+(uso.length-2)+' más':''):' · no se usa en ninguna receta'}</div></div>`; };
+  el.innerHTML=`${es?'':'<div class="empty-note" style="margin-bottom:8px">Solo Andres cambia este catálogo. Aquí puedes consultarlo.</div>'}
+    <datalist id="ciCats">${[...new Set(INSUMOS.map(p=>p.cat).filter(c=>c!=='Fondo'))].map(c=>`<option value="${costoEsc(c)}">`).join('')}</datalist>
+    ${es?`<div class="lbl">Agregar insumo</div>
+    <div class="ci-form">
+      <input class="full" type="text" id="ciNombre" placeholder="Nombre (ej. Queso Brie)">
+      <input type="text" id="ciCat" list="ciCats" placeholder="Categoría">
+      <select id="ciU" onchange="document.getElementById('ciEq').style.display=this.value==='pza'?'':'none'"><option value="g">Gramos · $/kg</option><option value="ml">Mililitros · $/L</option><option value="pza">Piezas · $/pza</option></select>
+      <input type="number" inputmode="decimal" step="any" min="0" id="ciPrecio" placeholder="Precio $">
+      <input type="number" inputmode="decimal" step="any" min="0" id="ciEq" placeholder="Gramos por pieza" style="display:none">
+      <button class="btn btn-verde full" style="min-height:52px;margin-top:0" onclick="agregarInsumoUI()">Agregar insumo</button>
+    </div>`:''}
+    <div class="lbl" style="margin-top:14px">Insumos (${visibles.length})</div>
+    <input type="text" inputmode="search" placeholder="Buscar insumo" aria-label="Buscar insumo" oninput="ciFiltrar(this.value)" style="min-height:44px;margin-bottom:6px">
+    ${cats.map(cat=>{ const ps=visibles.filter(p=>p.cat===cat).sort((a,b)=>a.n.localeCompare(b.n,'es')); return `<details class="ci-cat"><summary>${costoEsc(cat)} (${ps.length})</summary>${ps.map(fila).join('')}</details>`; }).join('')}
+    ${INSUMOS_ARCH.length?`<details class="ci-cat"><summary>Archivados (${INSUMOS_ARCH.length})</summary>${INSUMOS_ARCH.map(p=>`<div class="ci-row" data-n="${costoEsc(p.n.toLowerCase())}"><div class="ci-pie"><span style="color:var(--crema)">${costoEsc(p.n)} · ${costoEsc(p.cat)}</span><button class="ci-btn" ${dis} onclick="ciArchivar('${p.id}',false)">Recuperar</button></div></div>`).join('')}</details>`:''}
+    <div class="lbl" style="margin-top:16px">Proveedores</div>
+    <p style="font-size:12px;color:var(--text3);margin:0 0 4px;line-height:1.45">El orden es el de la lista de compras. Si le cambias el nombre, los insumos que se compran ahí se van con él.</p>
+    ${provLista().map((n,i)=>`<div class="ci-prov"><input type="text" value="${costoEsc(n)}" aria-label="Proveedor" ${dis} onchange="provRenombrar(${i},this.value)">
+      <button class="ci-btn" ${dis} ${i?'':'disabled'} aria-label="Subir ${costoEsc(n)}" onclick="provSubir(${i})">↑</button>
+      <button class="ci-btn" ${dis} onclick="provQuitar(${i})">Quitar</button></div>`).join('')}
+    ${es?`<div class="ci-prov" style="grid-template-columns:1fr auto"><input type="text" id="provNuevo" placeholder="Proveedor nuevo"><button class="ci-btn" onclick="provAgregar()">Agregar</button></div>`:''}
+    <div class="auto-nota">Se guarda solo</div>`;
+}
 // ----- Horario, días y modos (Fase 2). Se guarda solo; lo editan los 3 socios -----
 let _operEditando=false, _operT=null;
 function guardarOper(cambio){
@@ -7172,7 +7332,7 @@ function renderOperEditor(){
 }
 function renderConfigEditors(){
   armarConfigCategorias();
-  renderOperEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
+  renderOperEditor(); renderCatInsEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
   const lv=S.levels;
   document.getElementById('cfgCritico').value=lv.critico;
   document.getElementById('cfgBajo').value=lv.bajo;
@@ -7271,8 +7431,9 @@ const PRICE_BOOK = {
 };
 const PROV_DEFAULT = {vacio_raw:'El Bife', espaldilla:'Delicias Beef', pechuga_pollo:'Delicias Beef',
   ajo_negro:'Fruveca', echalote_raw:'Fruveca', cebolla_raw:'Fruveca', cebolla_morada:'Fruveca', ajo:'Fruveca', pan:'Oh Lalá'};
-const PROV_OPTS = ['Mejor precio','El Bife','Delicias Beef','Fruveca','Oh Lalá',"Sam's",'Costco','Walmart','Chedraui'];
-const PROV_ORDER = ['El Bife','Delicias Beef','Fruveca','Oh Lalá',"Sam's",'Costco','Walmart','Chedraui'];
+// Proveedores: lista editable (config "proveedores", solo Andres). El orden es el de la lista de compras.
+const PROV_BASE = ['El Bife','Delicias Beef','Fruveca','Oh Lalá',"Sam's",'Costco','Walmart','Chedraui'];
+function provLista(){ const l=S.provs&&Array.isArray(S.provs.lista)?S.provs.lista.filter(Boolean):null; return l&&l.length?l:PROV_BASE.slice(); }
 const SRC_OK = {fr:1,usr:1,man:1};
 const SRC_LBL = {fr:'Lista Fruveca',usr:'Dato tuyo',man:'Editado por ti',web:'Sin confirmar',prev:'Precio anterior',none:'Sin precio'};
 const DEFAULT_FIN = {mode:'neta',verde:30,amarillo:15,sobre:16,cupon:15,activUber:5000,diasMin:2,ver:0};
@@ -7280,12 +7441,13 @@ const APARTE_DEF = {caldo:true};
 const APARTE_OPTS = [['caldo','Consomé French Dip (DIP)'],['aupoivre','Salsa Au Poivre (POIVRE)'],['salsavodka','Salsa vodka (VODKA)'],['cebolla_frita','Cebolla frita (POIVRE)'],['mantequillaentrecot','Mantequilla Café de París (ENTRECÔT)']];
 
 function finCfg(){ return {...DEFAULT_FIN,...(S.fin||{})}; }
-function insName(id){ const p=INSUMOS.find(x=>x.id===id); return p?p.n:id; }
+function insName(id){ const p=INSUMOS.find(x=>x.id===id)||INSUMOS_ARCH.find(x=>x.id===id); return p?p.n:id; }
 function priceSrc(id){
   const p=insPrecioRef(id); if(!(p>0)) return 'none';
   return (S.priceMeta&&S.priceMeta[id])||(PRICE_BOOK[id]?PRICE_BOOK[id][1]:'prev');
 }
-function provRule(id){ return (S.provRules&&S.provRules[id])||PROV_DEFAULT[id]||'Mejor precio'; }
+// Proveedor de cada insumo: el que eligió Andres, o el de siempre; si ese proveedor ya no está en la lista, "Mejor precio"
+function provRule(id){ const r=(S.provRules&&S.provRules[id])||PROV_DEFAULT[id]||'Mejor precio'; return r==='Mejor precio'||provLista().includes(r)?r:'Mejor precio'; }
 function storeOf(id){ const r=provRule(id); if(r!=='Mejor precio') return r; const b=PRICE_BOOK[id]; return (b&&b[2])||'Por cotizar'; }
 function isAparte(compId){ const a=S.aparte||{}; return a[compId]!==undefined?!!a[compId]:!!APARTE_DEF[compId]; }
 
@@ -7515,7 +7677,7 @@ function shopBuild(toBuy){
     g.items.push({id,n:d.n||insName(id),comprar:d.comprar,u,pr,src,total:lt});
     g.sub+=lt; total+=lt; if(src==='none') miss++; else if(!SRC_OK[src]) unc++;
   });
-  const list=Object.values(gr).sort((a,b)=>{ const x=PROV_ORDER.indexOf(a.name), y=PROV_ORDER.indexOf(b.name); return ((x<0?99:x)-(y<0?99:y))||a.name.localeCompare(b.name); });
+  const list=Object.values(gr).sort((a,b)=>{ const PO=provLista(), x=PO.indexOf(a.name), y=PO.indexOf(b.name); return ((x<0?99:x)-(y<0?99:y))||a.name.localeCompare(b.name); });
   list.forEach(g=>g.items.sort((a,b)=>a.n.localeCompare(b.n,'es')));
   return {groups:list,total,miss,unc};
 }
@@ -7607,7 +7769,7 @@ function renderPriceBookEditor(){
       const rule=provRule(p.id);
       h+=`<div class="pb-row" data-n="${p.n.toLowerCase()}" data-cat="${cat}"><div class="n"><span>${p.n}</span>${pbChip(p.id)}</div>
         <div class="ctl"><div><div style="font-size:11.5px;color:var(--text3);margin-bottom:3px">Precio por ${priceLbl(p.id)}</div><input type="number" inputmode="decimal" step="any" min="0" id="pbp_${p.id}" value="${insPrecioRef(p.id)}" oninput="setPriceCfg('${p.id}',this.value)"></div>
-        <div><div style="font-size:11.5px;color:var(--text3);margin-bottom:3px">Proveedor${rule==='Mejor precio'?' · '+storeOf(p.id):''}</div><select onchange="setProvRule('${p.id}',this.value)">${PROV_OPTS.map(o=>`<option ${o===rule?'selected':''}>${o}</option>`).join('')}</select></div></div>${pkgBlockHtml(p.id)}</div>`;
+        <div><div style="font-size:11.5px;color:var(--text3);margin-bottom:3px">Proveedor${rule==='Mejor precio'?' · '+storeOf(p.id):''}</div><select ${S.activeUser==='Andres'?'':'disabled title="Solo Andres cambia proveedores"'} onchange="setProvRule('${p.id}',this.value)">${[...new Set(['Mejor precio',...provLista(),rule])].map(o=>`<option ${o===rule?'selected':''}>${costoEsc(o)}</option>`).join('')}</select></div></div>${pkgBlockHtml(p.id)}</div>`;
     });
   });
   el.innerHTML=h;
@@ -7664,7 +7826,8 @@ function setPriceCfg(id,val){
   refreshShopping();
 }
 function setProvRule(id,v){
-  S.provRules={...(S.provRules||{})}; if(v==='Mejor precio') delete S.provRules[id]; else S.provRules[id]=v;
+  if(!puedeEditarCostos()) return renderPriceBookEditor();
+  S.provRules={...(S.provRules||{})}; if(v==='Mejor precio'&&!PROV_DEFAULT[id]) delete S.provRules[id]; else S.provRules[id]=v;   // con proveedor de siempre, "Mejor precio" se guarda explícito
   saveS(); saveCfgToDB('provRules',S.provRules); renderPriceBookEditor(); refreshShopping();
 }
 function renderFinEditor(){
