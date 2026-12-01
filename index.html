@@ -457,6 +457,17 @@ button:active,.btn:active,.pill:active,.fch:active,.pk-row:active{transform:scal
 .cc-det summary{cursor:pointer;color:var(--dorado);font-size:12.5px;font-weight:600;margin-top:4px}
 .cc-det .det-body{font-size:12.5px;color:var(--text2);padding:6px 0 2px 2px;line-height:1.6}
 .tbl.hoja{font-size:12px;width:100%}
+.oper-dia{padding:10px 0;border-bottom:1px solid var(--border)}
+.oper-fila{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.oper-fila b{min-width:84px;color:var(--crema)}
+.oper-chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border);background:transparent;color:var(--text2);font:600 13.5px var(--sans);cursor:pointer}
+.oper-chip.on{background:var(--dorado);border-color:var(--dorado);color:#1a0808}
+.oper-chip:disabled{opacity:.55;cursor:default}
+.oper-horas{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--text2)}
+.oper-horas label{display:flex;flex-direction:column;gap:4px}
+.oper-horas input{min-height:44px;width:100%;min-width:0;padding:8px 6px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font:15px var(--sans);color-scheme:dark}
+.oper-num{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:13px;color:var(--text2)}
+.oper-num input{min-height:44px;width:90px}
 .tbl.hoja th,.tbl.hoja td{padding:5px 6px}
 .tbl.hoja td.n,.tbl.hoja th.n{text-align:right;white-space:nowrap}
 .chk-row{padding:10px 0;border-bottom:1px solid var(--border)}
@@ -856,6 +867,8 @@ span.bol{cursor:default}
   <div class="bn" data-tab="ventas" onclick="openTab('ventas')"><svg class="ic"><use href="#i-receipt"/></svg>Ventas</div>
   <div class="bn" data-tab="hist" onclick="openTab('hist')"><svg class="ic"><use href="#i-clock"/></svg>Historial</div>
   <div class="bn" data-tab="costos" onclick="openTab('costos')"><svg class="ic"><use href="#i-coin"/></svg>Costos</div>
+  <div class="bn" data-tab="compras" onclick="openTab('compras')"><svg class="ic"><use href="#i-cart"/></svg>Compras</div>
+  <div class="bn" data-tab="cotiza" onclick="openTab('cotiza')"><svg class="ic"><use href="#i-receipt"/></svg>Cotizar</div>
   <div class="bn" data-tab="config" onclick="openTab('config')"><svg class="ic"><use href="#i-cog"/></svg>Config</div>
   <div class="bn" id="bnMore" onclick="toggleSheet(true)"><svg class="ic"><use href="#i-more"/></svg>Más</div>
 </nav>
@@ -863,6 +876,10 @@ span.bol{cursor:default}
   <div class="sheet-inner">
     <div class="sheet-grab"></div>
     <div class="sheet-item" data-tab="check" onclick="toggleSheet(false);openTab('check')"><svg class="ic"><use href="#i-list"/></svg>Checklist</div>
+    <div class="sheet-item" data-tab="dash" onclick="toggleSheet(false);openTab('dash')"><svg class="ic"><use href="#i-dash"/></svg>Inicio</div>
+    <div class="sheet-item" data-tab="esc" onclick="toggleSheet(false);openTab('esc')"><svg class="ic"><use href="#i-book"/></svg>Recetario</div>
+    <div class="sheet-item" data-tab="armado" onclick="toggleSheet(false);openTab('armado')"><svg class="ic"><use href="#i-bag"/></svg>Armado</div>
+    <div class="sheet-item" data-tab="ventas" onclick="toggleSheet(false);openTab('ventas')"><svg class="ic"><use href="#i-receipt"/></svg>Ventas</div>
     <div class="sheet-item" data-tab="inv" onclick="toggleSheet(false);openTab('inv')"><svg class="ic"><use href="#i-box"/></svg>Producto final</div>
     <div class="sheet-item" data-tab="insumos" onclick="toggleSheet(false);openTab('insumos')"><svg class="ic"><use href="#i-leaf"/></svg>Insumos</div>
     <div class="sheet-item" data-tab="compras" onclick="toggleSheet(false);openTab('compras')"><svg class="ic"><use href="#i-cart"/></svg>Compras</div>
@@ -1132,6 +1149,12 @@ span.bol{cursor:default}
     <p style="font-size:11px;color:var(--gris);margin-bottom:14px">Gramos de cada producto que se usan en una baguette. Editable.</p>
     <div id="equivEditor"></div>
     <div class="auto-nota">Se guarda solo al escribir</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-clock"/></svg></span>Horario, días y modos</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Qué días abren y a qué hora, qué días producen y qué pantallas lleva cada modo. Lo pueden cambiar los tres socios. Se guarda solo.</p>
+    <div id="operEditor"></div>
   </div>
 
   <div class="card">
@@ -2466,6 +2489,7 @@ async function initSB(){
         if(r.key==='provRules') S.provRules={...(S.provRules||{}),...r.value};
         if(r.key==='aparte') S.aparte={...(S.aparte||{}),...r.value};
         if(r.key==='fijos'&&Array.isArray(r.value)) S.fijos=r.value;
+        if(r.key==='oper'&&r.value&&!_operEditando){ const antes=JSON.stringify(S.oper); S.oper=r.value; if(JSON.stringify(S.oper)!==antes){ aplicarModosCfg(); applyModo(); if(document.getElementById('page-config')?.classList.contains('on')) renderOperEditor(); } }
         if(r.key==='importCfg') S.importCfg=r.value;
         if(r.key==='bolsas'&&r.value){ S.bolsas=r.value; try{ localStorage.setItem('fondo_bolsas',JSON.stringify(r.value)); }catch(e){} }
         if(r.key==='cotCfg'&&r.value){ S.cotCfg=r.value; try{ localStorage.setItem('fondo_cotcfg',JSON.stringify(r.value)); }catch(e){} }
@@ -2600,7 +2624,7 @@ function loadS(){
     S.migU=p.migU||0;
     S.bagActive=p.bagActive||null;
     S.papasCfg=p.papasCfg||null;
-    S.pkg=p.pkg||{}; S.priceMeta=p.priceMeta||{}; S.provRules=p.provRules||{}; S.fin=p.fin||null; S.aparte=p.aparte||{}; S.fijos=p.fijos||null;
+    S.pkg=p.pkg||{}; S.priceMeta=p.priceMeta||{}; S.provRules=p.provRules||{}; S.fin=p.fin||null; S.aparte=p.aparte||{}; S.fijos=p.fijos||null; S.oper=p.oper||null;
   } else { S.prices={...DEFAULT_PRICES}; }
   INV.forEach(p=>{if(S.inv[p.id]===undefined)S.inv[p.id]=0});
   INSUMOS.forEach(p=>{if(S.insumos[p.id]===undefined)S.insumos[p.id]=0});
@@ -2623,7 +2647,7 @@ async function saveS(){
     targets:S.targets,bagGramajes:S.bagGramajes,bagTargets:S.bagTargets,
     salePrices:S.salePrices,commissions:S.commissions,empaques:S.empaques,
     ventas:S.ventas,empaqueStock:S.empaqueStock,insLotes:S.insLotes,prodLotes:S.prodLotes,compras:S.compras,platforms:S.platforms,insPres:S.insPres,migU:S.migU,bagActive:S.bagActive,papasCfg:S.papasCfg,pkg:S.pkg,
-    priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos
+    priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos,oper:S.oper
   }));
 }
 
@@ -3847,7 +3871,7 @@ function loginAs(name){
   const dot = document.getElementById('sbDot');
   const dtx=document.getElementById('sbDotTxt'); if(dtx) dtx.textContent=name;
   // Inicializar (detrás del login, que aún cubre)
-  loadS(); renderDash(); updateAlertPill(); renderRecMenu(); initSB();
+  loadS(); aplicarModosCfg(); if(!modoGuardado()) _modo=null; applyModo(); renderDash(); updateAlertPill(); renderRecMenu(); initSB();
   setInterval(initSB, 30000);
   // Transición de salida del login
   const ls = document.getElementById('loginScreen');
@@ -5017,8 +5041,47 @@ const MODOS={
   admin:{n:'Administración',tabs:['dash','ventas','hist','config','cotiza'],bn:['dash','ventas','hist','config']}
 };
 let _modo=null;
-// Sugerencia por hora: servicio de 1 pm a 11 pm; el resto, producción
-function modoSugerido(){ const h=new Date().getHours(); return h>=13&&h<23?'servicio':'produccion'; }
+// ----- Fase 2 · Operación (config compartida "oper", la editan los 3 socios): horario por día, días de servicio y de
+// producción, y qué pantallas lleva cada modo. Sin "oper" en la nube se usan estos valores.
+const MODOS_DEF=JSON.parse(JSON.stringify(MODOS));
+const PANTALLAS_ORDEN=['check','dash','armado','ventas','esc','inv','insumos','compras','hist','costos','cotiza','config'];
+const PANTALLA_N={check:'Checklist',dash:'Inicio',armado:'Armado',ventas:'Ventas',esc:'Recetario',inv:'Producto final',insumos:'Insumos',compras:'Compras',hist:'Historial',costos:'Costos',cotiza:'Cotizador',config:'Configuración'};
+const PANTALLA_FIJA={dash:['servicio','produccion','admin'],config:['admin']};   // no se pueden quitar (si no, no hay cómo volver)
+const DIA_LARGO=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+// Pendiente (Andres): dijo "abre 2 o 4 pm"; falta saber qué días abren a las 4. Se marca en Configuración hasta que lo editen.
+const OPER_DEF={dias:[0,1,2,3,4,5,6].map(w=>({serv:[3,4,5,6,0].includes(w),prod:false,abre:'14:00',cierra:'22:00'})),limpiezaMin:45,antesMin:60,modos:null,editado:false};
+function operCfg(){
+  const o=S.oper||{}, d=Array.isArray(o.dias)?o.dias:[];
+  return {...OPER_DEF,...o,dias:OPER_DEF.dias.map((x,w)=>({...x,...(d[w]||{})}))};
+}
+const hhmm=t=>{ const m=/^(\d{1,2}):(\d{2})/.exec(t||''); return m?(+m[1])*60+(+m[2]):null; };
+function horaTxt(t){ const m=hhmm(t); if(m==null) return '—'; const h=Math.floor(m/60)%24, mi=m%60; return (h%12||12)+(mi?':'+String(mi).padStart(2,'0'):'')+(h<12?' am':' pm'); }
+// Día en que empieza la semana de servicio: el primer día con servicio después de uno sin servicio (hoy: miércoles)
+function inicioSemanaDia(){ const D=operCfg().dias; for(let i=1;i<8;i++){ const w=i%7; if(D[w].serv&&!D[(w+6)%7].serv) return w; } return 1; }
+// Días de servicio en orden de la semana de servicio (hoy: mié, jue, vie, sáb, dom)
+function diasServ(){ const D=operCfg().dias, ini=inicioSemanaDia(); return [0,1,2,3,4,5,6].map(i=>(ini+i)%7).filter(w=>D[w].serv); }
+function diasProd(){ const D=operCfg().dias; return [1,2,3,4,5,6,0].filter(w=>D[w].prod); }
+function semanaServTxt(){ const d=diasServ(); return d.length?DIA_N[d[0]].toLowerCase()+'–'+DIA_N[d[d.length-1]].toLowerCase():'sin días de servicio'; }
+// Sugerencia de modo: Servicio desde antesMin antes de abrir hasta la limpieza, en días de servicio; el resto, Producción
+function modoSugerido(fecha){
+  const n=fecha||new Date(), o=operCfg(), dia=o.dias[n.getDay()], ahora=n.getHours()*60+n.getMinutes();
+  if(!dia.serv) return 'produccion';
+  const a=hhmm(dia.abre), c0=hhmm(dia.cierra); if(a==null||c0==null) return 'produccion';
+  const c=(c0<=a?c0+1440:c0)+(+o.limpiezaMin||0);
+  return ahora>=a-(+o.antesMin||0)&&ahora<=c?'servicio':'produccion';
+}
+// Pantallas de cada modo: las de siempre en su orden, más las que agreguen (en el orden de PANTALLAS_ORDEN).
+// Las primeras 4 van en la barra de abajo; el resto en "Más".
+function aplicarModosCfg(){
+  const sel=operCfg().modos||{};
+  Object.keys(MODOS_DEF).forEach(m=>{
+    const base=MODOS_DEF[m].tabs, elegidas=Array.isArray(sel[m])?sel[m]:base;
+    const fijas=Object.keys(PANTALLA_FIJA).filter(t=>PANTALLA_FIJA[t].includes(m));
+    const quiere=t=>elegidas.includes(t)||fijas.includes(t);
+    const tabs=base.filter(quiere).concat(PANTALLAS_ORDEN.filter(t=>quiere(t)&&!base.includes(t)));
+    MODOS[m].tabs=tabs; MODOS[m].bn=tabs.slice(0,4);
+  });
+}
 function modoGuardado(){ try{ const m=localStorage.getItem('fondo_modo'); return MODOS[m]?m:null; }catch(e){ return null; } }
 function applyModo(){
   if(!_modo) _modo=modoGuardado()||modoSugerido();
@@ -5044,9 +5107,8 @@ function setModo(m){
 }
 applyModo();
 
-// ----- Dashboard por modo: Servicio (ventas e inventario), Producción (semana mié–dom), Administración (todo + costos) -----
-const DIAS_SERV=[3,4,5,6,0];   // abrimos de miércoles a domingo
-const DIA_N=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+// ----- Dashboard por modo: Servicio (ventas e inventario), Producción (semana de servicio de Configuración → Horario), Administración (todo + costos) -----
+const DIA_N=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];   // los días de servicio salen de Configuración → Horario (diasServ)
 function dashModo(){
   const m=_modo||'admin';
   document.querySelectorAll('#page-dash [data-modos]').forEach(c=>{ c.style.display=c.dataset.modos.split(',').includes(m)?'':'none'; });
@@ -5055,8 +5117,22 @@ function dashModo(){
   // No redibujar costos mientras Andres escribe un precio (la sincronización corre cada 30 s)
   if(m==='admin'&&!document.getElementById('dashCostosFull')?.contains(document.activeElement)) renderCostos();
 }
-function inicioSemanaServicio(ts){ const d=new Date(ts); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()-3+7)%7)); return d.getTime(); }
-function diasServicioRestantes(){ const w=new Date().getDay(); return w===0?1:(w>=3?8-w:5); }   // hasta el domingo, contando hoy
+function inicioSemanaServicio(ts){ const d=new Date(ts); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()-inicioSemanaDia()+7)%7)); return d.getTime(); }
+// Días de servicio que faltan para cubrir, contando hoy:
+//   con días de producción: hasta el siguiente día de producción (sin contarlo); sin ellos: hasta el fin de la semana de servicio.
+//   Si ya no queda servicio en la semana, se cuenta la semana siguiente completa.
+function diasServicioRestantes(fecha){
+  const hoy=(fecha||new Date()).getDay(), D=operCfg().dias, prods=diasProd();
+  if(prods.length){ let n=0; for(let i=0;i<7;i++){ const w=(hoy+i)%7; if(i>0&&D[w].prod) break; if(D[w].serv) n++; } return n||diasServ().length; }
+  const ini=inicioSemanaDia(), o=(hoy-ini+7)%7; let n=0;
+  for(let i=o;i<7;i++) if(D[(ini+i)%7].serv) n++;
+  return n||diasServ().length;
+}
+function hastaTxt(fecha){
+  const hoy=(fecha||new Date()).getDay(), D=operCfg().dias;
+  if(diasProd().length){ for(let i=1;i<=7;i++){ const w=(hoy+i)%7; if(D[w].prod) return 'tu siguiente día de producción ('+DIA_LARGO[w]+')'; } }
+  const d=diasServ(); return d.length?'el '+DIA_LARGO[d[d.length-1]]:'el fin de semana';
+}
 function ventasEntre(a,b){ return (S.ventas||[]).filter(v=>v&&v.ts>=a&&v.ts<b); }
 function bagsVendidas(vs){ const o={}; vs.forEach(v=>Object.keys(v.items||{}).forEach(k=>{ if(BAG_NAMES[k]) o[k]=(o[k]||0)+(v.items[k]||0); })); return o; }
 function sumaBags(o){ return Object.values(o).reduce((s,x)=>s+x,0); }
@@ -5090,7 +5166,7 @@ function renderDashServicio(){
   el.innerHTML=`<div class="card-title"><span class="icon"><svg class="ic"><use href="#i-bag"/></svg></span>Servicio</div>
     <div style="display:flex;gap:22px;flex-wrap:wrap;margin-bottom:8px">
       <div><div style="font-family:var(--serif);font-size:26px;font-weight:600;color:var(--dorado-light)">${sumaBags(bH)}</div><div style="font-size:12px;color:var(--text2)">baguettes hoy · ${fmtM(dinero(vHoy),0)}</div></div>
-      <div><div style="font-family:var(--serif);font-size:26px;font-weight:600;color:var(--crema)">${sumaBags(bS)}</div><div style="font-size:12px;color:var(--text2)">esta semana (mié–dom) · ${fmtM(dinero(vSem),0)}</div></div>
+      <div><div style="font-family:var(--serif);font-size:26px;font-weight:600;color:var(--crema)">${sumaBags(bS)}</div><div style="font-size:12px;color:var(--text2)">esta semana (${semanaServTxt()}) · ${fmtM(dinero(vSem),0)}</div></div>
     </div>
     <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Baguette</th><th style="text-align:center">Hoy</th><th style="text-align:center">Semana</th><th style="text-align:center">Quedan</th><th>Se acaba primero</th></tr></thead><tbody>${filas}</tbody></table></div>
     <div style="font-size:12px;color:var(--text3);margin:6px 0 14px">"Quedan" es aproximado: el stock de cada componente entre su gramaje.</div>
@@ -5104,24 +5180,24 @@ function renderDashProduccion(){
   const B=(a,b)=>bagsVendidas(ventasEntre(a,b));
   const s1=B(sem,now), s0=B(semAnt,sem), m1=B(mes,now), m0=B(mesAnt,mes);
   const tVentas=activeBagKeys().map(k=>`<tr><td style="font-weight:700;color:var(--crema)">${BAG_NAMES[k]}</td><td style="text-align:center">${s1[k]||0}</td><td style="text-align:center;color:var(--text3)">${s0[k]||0}</td><td style="text-align:center">${m1[k]||0}</td><td style="text-align:center;color:var(--text3)">${m0[k]||0}</td></tr>`).join('');
-  // Qué preparar: consumo por día de servicio (últimos 7 días ÷ 5) y cobertura hasta el domingo
+  // Qué preparar: consumo por día de servicio y cobertura hasta el siguiente día de producción (o el fin de la semana de servicio)
   const dr=diasServicioRestantes();
   const op=consumoOperacion(); const prod=INV.filter(p=>prodIsActive(p.id)).map(p=>{ const stk=S.inv[p.id]||0, porDia=op.diario['prod:'+p.id]||0; return {p,stk,porDia,cob:porDia>0?stk/porDia:null,falta:porDia>0?Math.max(0,porDia*dr-stk):0}; })
     .filter(x=>x.porDia>0).sort((a,b)=>a.cob-b.cob);
   const tProd=prod.map(x=>`<tr><td style="color:var(--crema)">${costoEsc(x.p.n)}</td><td style="text-align:right">${fmtQ(x.stk,x.p.u)}</td><td style="text-align:right">${fmtQ(x.porDia,x.p.u)}</td><td style="text-align:center;color:${x.cob<dr?'#ff7a7a':'var(--crema)'}">${fmtN(x.cob,1)} d</td><td style="text-align:right;font-weight:700;color:${x.falta>0?'var(--dorado-light)':'var(--text3)'}">${x.falta>0?fmtQ(Math.ceil(x.falta),x.p.u):'—'}</td></tr>`).join('');
   // Baguettes por día de servicio: promedio de las 4 semanas anteriores
-  const por={}; DIAS_SERV.forEach(w=>por[w]=0);
+  const DS=diasServ(), por={}; DS.forEach(w=>por[w]=0);
   ventasEntre(sem-28*864e5,sem).forEach(v=>{ const w=new Date(v.ts).getDay(); if(por[w]!=null) por[w]+=sumaBags(bagsVendidas([v])); });
-  const mx=Math.max(1,...DIAS_SERV.map(w=>por[w]/4));
-  const barras=DIAS_SERV.map(w=>{ const x=por[w]/4; return `<div style="display:grid;grid-template-columns:40px 1fr 44px;gap:8px;align-items:center;margin:5px 0"><span style="font-size:12.5px;color:var(--text2)">${DIA_N[w]}</span><div style="height:10px;border-radius:5px;background:rgba(236,231,214,.08);overflow:hidden"><div style="height:100%;width:${(x/mx*100).toFixed(0)}%;background:var(--dorado)"></div></div><span style="font-size:12.5px;text-align:right;color:var(--crema)">${fmtN(x,1)}</span></div>`; }).join('');
+  const mx=Math.max(1,...DS.map(w=>por[w]/4));
+  const barras=DS.map(w=>{ const x=por[w]/4; return `<div style="display:grid;grid-template-columns:40px 1fr 44px;gap:8px;align-items:center;margin:5px 0"><span style="font-size:12.5px;color:var(--text2)">${DIA_N[w]}</span><div style="height:10px;border-radius:5px;background:rgba(236,231,214,.08);overflow:hidden"><div style="height:100%;width:${(x/mx*100).toFixed(0)}%;background:var(--dorado)"></div></div><span style="font-size:12.5px;text-align:right;color:var(--crema)">${fmtN(x,1)}</span></div>`; }).join('');
   // Ventas por canal esta semana
   const canal={}; ventasEntre(sem,now).forEach(v=>{ const c=canal[v.plat]||(canal[v.plat]={n:0,m:0}); c.n+=sumaBags(bagsVendidas([v])); c.m+=v.bruto||0; });
   const plats=getPlatforms(), nomPlat=k=>(plats.find(p=>p.k===k)||{}).n||k||'—';
   const tCanal=Object.keys(canal).map(k=>`<tr><td style="color:var(--crema)">${costoEsc(nomPlat(k))}</td><td style="text-align:center">${canal[k].n}</td><td style="text-align:right">${fmtM(canal[k].m,0)}</td></tr>`).join('');
-  el.innerHTML=`<div class="card-title"><span class="icon"><svg class="ic"><use href="#i-flame"/></svg></span>Producción · semana de miércoles a domingo</div>
+  el.innerHTML=`<div class="card-title"><span class="icon"><svg class="ic"><use href="#i-flame"/></svg></span>Producción · semana ${semanaServTxt()}${operCfg().dias[new Date().getDay()].prod?' · <span class="tag tag-ok">hoy toca producir</span>':''}</div>
     <div class="lbl">Baguettes vendidas</div>
     <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Baguette</th><th style="text-align:center">Semana</th><th style="text-align:center">Sem. ant.</th><th style="text-align:center">Mes</th><th style="text-align:center">Mes ant.</th></tr></thead><tbody>${tVentas}</tbody></table></div>
-    <div class="lbl" style="margin-top:16px">Qué preparar para llegar al domingo (${dr} día${dr>1?'s':''} de servicio)</div>
+    <div class="lbl" style="margin-top:16px">Qué preparar para llegar a ${hastaTxt()} (${dr} día${dr>1?'s':''} de servicio)</div>
     ${tProd?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Producto</th><th style="text-align:right">Stock</th><th style="text-align:right">Por día</th><th style="text-align:center">Alcanza</th><th style="text-align:right">Preparar</th></tr></thead><tbody>${tProd}</tbody></table></div><div style="font-size:12px;color:var(--text3);margin-top:4px">Por día = promedio por día de operación (solo días con ventas, últimos 7).</div>`:'<div class="empty-note">Aún no hay consumo registrado en los últimos 7 días.</div>'}
     <div class="lbl" style="margin-top:16px">Baguettes por día (promedio de 4 semanas)</div>${barras}
     <div class="lbl" style="margin-top:16px">Ventas por canal esta semana</div>
@@ -5131,7 +5207,7 @@ function renderDashProduccion(){
 // ----- Costos fijos y punto de equilibrio -----
 // Costos fijos del mes (renta, gas, sueldos…): config compartida "fijos", solo Andres la edita
 const FIJOS_DEF=[{n:'Renta',m:0},{n:'Gas',m:0},{n:'Luz',m:0},{n:'Agua',m:0},{n:'Internet y teléfono',m:0},{n:'Sueldos',m:0},{n:'Mensualidades de apps',m:0}];
-const DIAS_SERV_MES=DIAS_SERV.length*52/12;   // ≈ 21.7 días de servicio al mes (miércoles a domingo)
+function diasServMes(){ return Math.max(1,diasServ().length)*52/12; }   // con mié–dom ≈ 21.7 días de servicio al mes
 function fijosLista(){ return (S.fijos&&S.fijos.length)?S.fijos:FIJOS_DEF; }
 function fijosMes(){ return fijosLista().reduce((s,f)=>s+(+f.m||0),0); }
 // Utilidad por baguette después de comisión, costo de ingredientes y empaque.
@@ -5148,7 +5224,7 @@ function equilibrioHtml(){
   if(!(F>0)) return `<div class="lbl" style="margin-top:16px">Punto de equilibrio</div><div class="empty-note">Captura los costos fijos del mes en Configuración → Finanzas para calcularlo.</div>`;
   const U=utilPorBaguette();
   if(!(U.u>0)) return `<div class="lbl" style="margin-top:16px">Punto de equilibrio</div><div class="empty-note">La utilidad por baguette es cero o negativa: con estos precios no se alcanza el equilibrio.</div>`;
-  const bMes=Math.ceil(F/U.u), bDia=bMes/DIAS_SERV_MES;
+  const bMes=Math.ceil(F/U.u), bDia=bMes/diasServMes();
   const d=new Date(), ini=new Date(d.getFullYear(),d.getMonth(),1).getTime(), vMes=ventasEntre(ini,Date.now()+1);
   const uMes=vMes.reduce((s,v)=>s+(+v.utilidad||0),0), pc=Math.min(100,Math.max(0,uMes/F*100)), falta=Math.max(0,Math.ceil((F-uMes)/U.u));
   return `<div class="lbl" style="margin-top:16px">Punto de equilibrio</div>
@@ -5194,6 +5270,7 @@ function insOculto(id){ return _soloInactivas().ins.has(id); }
 
 // ----- Configuración por categorías: tocas una y se abre; las demás se cierran -----
 const CFG_CATS=[
+  ['Operación',['Horario, días y modos']],
   ['Baguettes y recetas',['Baguettes activas','Gramajes por Baguette','Equivalencias','Papas a la francesa']],
   ['Precios y costos',['Precios y proveedores','Finanzas y alertas']],
   ['Canales y comisiones',['Precios de venta y comisiones']],
@@ -7060,9 +7137,42 @@ function setPapasCfg(f,v){
 // ================================================================
 // CONFIG EDITORS
 // ================================================================
+// ----- Horario, días y modos (Fase 2). Se guarda solo; lo editan los 3 socios -----
+let _operEditando=false, _operT=null;
+function guardarOper(cambio){
+  const o=operCfg(); cambio(o); o.editado=true; S.oper=o; saveS();
+  aplicarModosCfg(); applyModo();
+  _operEditando=true; clearTimeout(_operT);
+  _operT=setTimeout(async()=>{ const ok=await saveCfgToDB('oper',S.oper); _operEditando=false; if(ok) showToast('Guardado ✓'); else if(getSB()) avisoNube('horario y modos',{message:'no se pudo guardar'}); else showToast('Guardado en este celular'); },700);
+}
+function operDia(w,campo,v){ guardarOper(o=>{ o.dias[w][campo]=v; }); if(campo==='serv'||campo==='prod') renderOperEditor(); }
+function operNum(campo,v){ const n=parseInt(v,10); if(!(n>=0)) return; guardarOper(o=>{ o[campo]=n; }); }
+function operPantalla(m,t){
+  if((PANTALLA_FIJA[t]||[]).includes(m)) return;
+  guardarOper(o=>{ const sel=o.modos||{}; const act=MODOS[m].tabs.slice(); const i=act.indexOf(t); if(i>=0) act.splice(i,1); else act.push(t); sel[m]=act; o.modos=sel; });
+  renderOperEditor();
+}
+function renderOperEditor(){
+  const el=document.getElementById('operEditor'); if(!el) return;
+  const o=operCfg(), orden=[1,2,3,4,5,6,0];
+  el.innerHTML=`${o.editado?'':`<div class="empty-note" style="text-align:left;border:1px solid rgba(232,180,80,.45);border-radius:10px;padding:10px;margin-bottom:8px">⚠ <b>Pendiente:</b> me dijiste que abren a las 2 o a las 4 pm. Puse 2 pm en todos los días: corrige los que abren a las 4. Tampoco sé qué días producen: márcalos.</div>`}
+    ${orden.map(w=>{ const d=o.dias[w]; return `<div class="oper-dia">
+      <div class="oper-fila"><b>${DIA_LARGO[w][0].toUpperCase()+DIA_LARGO[w].slice(1)}</b>
+        <button class="oper-chip ${d.serv?'on':''}" aria-pressed="${d.serv}" onclick="operDia(${w},'serv',${!d.serv})">Servicio</button>
+        <button class="oper-chip ${d.prod?'on':''}" aria-pressed="${d.prod}" onclick="operDia(${w},'prod',${!d.prod})">Producción</button></div>
+      ${d.serv?`<div class="oper-horas"><label>Abre<input type="time" value="${costoEsc(d.abre)}" aria-label="Abre el ${DIA_LARGO[w]}" onchange="operDia(${w},'abre',this.value)"></label><label>Cierra<input type="time" value="${costoEsc(d.cierra)}" aria-label="Cierra el ${DIA_LARGO[w]}" onchange="operDia(${w},'cierra',this.value)"></label></div>`:''}
+    </div>`; }).join('')}
+    <div class="oper-num"><span>Limpieza: minutos después de cerrar</span><input type="number" inputmode="numeric" min="0" value="${o.limpiezaMin}" oninput="operNum('limpiezaMin',this.value)" aria-label="Minutos de limpieza"></div>
+    <div class="oper-num"><span>El modo Servicio se sugiere desde estos minutos antes de abrir</span><input type="number" inputmode="numeric" min="0" value="${o.antesMin}" oninput="operNum('antesMin',this.value)" aria-label="Minutos antes de abrir"></div>
+    <div class="lbl" style="margin-top:14px">Pantallas de cada modo</div>
+    <p style="font-size:12px;color:var(--text3);margin:0 0 6px;line-height:1.45">Las primeras 4 van en la barra de abajo; las demás en "Más". Inicio siempre está, y Configuración siempre está en Administración.</p>
+    ${Object.keys(MODOS_DEF).map(m=>`<div style="padding:8px 0;border-bottom:1px solid var(--border)"><div style="font-weight:700;color:var(--crema);margin-bottom:6px">${MODOS[m].n}</div>
+      <div class="oper-fila">${PANTALLAS_ORDEN.map(t=>{ const on=MODOS[m].tabs.includes(t), fija=(PANTALLA_FIJA[t]||[]).includes(m); return `<button class="oper-chip ${on?'on':''}" aria-pressed="${on}" ${fija?'disabled':''} onclick="operPantalla('${m}','${t}')">${PANTALLA_N[t]}</button>`; }).join('')}</div></div>`).join('')}
+    <div class="auto-nota">Se guarda solo</div>`;
+}
 function renderConfigEditors(){
   armarConfigCategorias();
-  renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
+  renderOperEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
   const lv=S.levels;
   document.getElementById('cfgCritico').value=lv.critico;
   document.getElementById('cfgBajo').value=lv.bajo;
