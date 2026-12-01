@@ -456,6 +456,9 @@ button:active,.btn:active,.pill:active,.fch:active,.pk-row:active{transform:scal
 .cost-line .tr u{display:block;height:100%;background:var(--dorado);border-radius:3px;text-decoration:none}
 .cc-det summary{cursor:pointer;color:var(--dorado);font-size:12.5px;font-weight:600;margin-top:4px}
 .cc-det .det-body{font-size:12.5px;color:var(--text2);padding:6px 0 2px 2px;line-height:1.6}
+.tbl.hoja{font-size:12px;width:100%}
+.tbl.hoja th,.tbl.hoja td{padding:5px 6px}
+.tbl.hoja td.n,.tbl.hoja th.n{text-align:right;white-space:nowrap}
 .chk-row{padding:10px 0;border-bottom:1px solid var(--border)}
 .cfg-grp{border:1px solid var(--border);border-radius:var(--r10);margin-bottom:10px;background:var(--surface);overflow:hidden}
 .cfg-grp-h{width:100%;display:flex;align-items:center;gap:10px;padding:15px 16px;background:transparent;border:0;color:var(--crema);font:700 15px var(--sans);cursor:pointer;text-align:left}
@@ -3652,6 +3655,73 @@ async function confirmSalida(){
 // ================================================================
 // EXCEL EXPORT
 // ================================================================
+// ----- Fase 5 · Libro de costos en formato FONDO -----
+// Todo sale del mismo motor que la pantalla de Costos: nada de precios ni empaques escritos aquí.
+const xr2=n=>Math.round((Number(n)||0)*100)/100;
+function xHoja(wb,nombre,filas,anchos){
+  const ws=XLSX.utils.aoa_to_sheet(filas); if(anchos) ws['!cols']=anchos.map(w=>({wch:w}));
+  let n=String(nombre).replace(/[\\\/?*\[\]:]/g,'').slice(0,31)||'Hoja', i=2; while(wb.SheetNames.includes(n)) n=n.slice(0,28)+' '+(i++);
+  XLSX.utils.book_append_sheet(wb,ws,n);
+}
+const ORIGEN_XLS={manual:'Manual',real:'Real FIFO',fijado:'Fijado',referencia:'Referencia','sin precio':'Sin precio'};
+function filasHojaBaguette(k){
+  const hoy=new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
+  const f=[['FONDO · Costo de '+BAG_NAMES[k]],['Fecha',hoy],[],['Componente','Insumo','Cantidad','Unidad','Precio usado','Por','Costo','Origen del precio']];
+  const rows=baguetteCostBreakdown(k);
+  rows.forEach(r=>{
+    if(r.emp){
+      f.push(['Empaque','','','','','',xr2(r.cost),'']);
+      getEmpaques().filter(e=>(e.porBag||0)>0).forEach(e=>f.push(['','· '+e.n,e.porBag,'pza',xr2(e.precio),'pza',xr2(e.porBag*e.precio),'Empaques']));
+      return;
+    }
+    if(r.papas){
+      f.push([r.n,'(sub-receta)',r.g||'','g','','',xr2(r.cost),'']);
+      const n=papasNeeds(r.g||0,'clasica');
+      Object.keys(n).filter(id=>INSUMOS.some(x=>x.id===id)).forEach(id=>f.push(['','· '+insName(id),xr2(n[id]),unitOfIns(id),xr2(insFifoPrecio(id)),priceLbl(id),xr2(n[id]*insFifoPrecio(id)/pdiv(id)),ORIGEN_XLS[origenInsumo(id).origen]||'']));
+      return;
+    }
+    if(r.id&&PROD_TO_RECIPE[r.id]){
+      const lote=!!(S.prodLotes&&(S.prodLotes[r.id]||[]).find(l=>l.g>0.001));
+      f.push([r.n,'(sub-receta)',r.g,unitOfInv(r.id),xr2(costPerGProd(r.id)*1000),porLbl(r.id),xr2(r.cost),lote?'Lote producido':'Receta']);
+      const fil=subRecetaPorcion(r.id,r.g||0);
+      fil.forEach(x=>f.push(['','· '+x.n,xr2(x.g),'g',xr2(x.pkg),'kg',xr2(x.cost),x.sub?'Sub-receta':(ORIGEN_XLS[origenInsumo(x.id).origen]||'')]));
+      if(lote) f.push(['','Nota: la ficha usa el costo del lote producido; los insumos de arriba son la receta con precios de hoy ('+fmtM(fil.reduce((s,x)=>s+x.cost,0),2)+').']);
+      return;
+    }
+    if(r.id){
+      const pieza=PIECE_IDS.includes(r.id);
+      f.push([r.n,'',r.g||'',pieza?'pza':unitOfIns(r.id),xr2(insFifoPrecio(r.id)),pieza?'pza':priceLbl(r.id),xr2(r.cost),ORIGEN_XLS[origenInsumo(r.id).origen]||'']);
+      return;
+    }
+    f.push([r.n,'','','','','',xr2(r.cost),r.det||'']);
+  });
+  const total=rows.reduce((s,r)=>s+r.cost,0);
+  f.push([],['COSTO TOTAL','','','','','',xr2(total)],[],['Canal','Precio de venta','Comisión %','Comisión $','Utilidad bruta','Utilidad neta','Margen neto %']);
+  getPlatforms().forEach(pl=>{ const x=bagFin(k,pl.k); f.push([pl.n,xr2(x.price),Math.round(x.cpct*100),xr2(x.comm),xr2(x.bruta),xr2(x.neta),Math.round(x.mgN*10)/10]); });
+  return f;
+}
+function hojasCostos(wb){
+  const keys=activeBagKeys(), plats=getPlatforms();
+  const res=[['Baguette','Ingredientes','Empaque','Costo total',...plats.flatMap(p=>[p.n+' precio',p.n+' comisión %',p.n+' utilidad neta',p.n+' margen %'])]];
+  keys.forEach(k=>{ const p=bagCostParts(k); res.push([BAG_NAMES[k],xr2(p.ingr),xr2(p.emp),xr2(p.ingr+p.emp),...plats.flatMap(pl=>{ const x=bagFin(k,pl.k); return [xr2(x.price),Math.round(x.cpct*100),xr2(x.neta),Math.round(x.mgN*10)/10]; })]); });
+  xHoja(wb,'RESUMEN COSTOS',res,[22,12,10,12,...plats.flatMap(()=>[12,12,14,11])]);
+  keys.forEach(k=>xHoja(wb,BAG_NAMES[k],filasHojaBaguette(k),[30,30,10,7,13,6,10,18]));
+  const sub=[['Sub-receta','Rinde a 1x (g)','Costo receta $/kg o L','Costo real $/kg o L','Diferencia %','Producciones contadas','Última producción']];
+  const vistas=new Set();
+  Object.keys(PROD_TO_RECIPE).forEach(id=>{ const rk=PROD_TO_RECIPE[id]; if(!R[rk]||vistas.has(rk)) return; vistas.add(rk); const r=costoRealProduccion(id);
+    sub.push([R[rk].name,Math.round(rindeReceta(rk)),xr2(costPerGRecipe(id)*1000),r?xr2(r.real):'',r?Math.round(r.pct*10)/10:'',r?r.n:0,r?r.ultima:'']); });
+  xHoja(wb,'SUB-RECETAS',sub,[30,14,20,20,13,20,16]);
+  const ins=[['Insumo','Precio usado','Por','Origen','Fecha del precio','Real FIFO','Referencia','Nota']];
+  INSUMOS.slice().sort((a,b)=>a.n.localeCompare(b.n,'es')).forEach(x=>{ const o=origenInsumo(x.id), r=precioReal(x.id);
+    ins.push([x.n,xr2(o.precio),priceLbl(x.id),ORIGEN_XLS[o.origen]||o.origen,o.fecha||'',r?xr2(r.precio):'',xr2(insPrecioRef(x.id))||'',o.nota||'']); });
+  xHoja(wb,'INSUMOS',ins,[30,13,6,12,16,11,11,30]);
+  return wb;
+}
+function exportCostosXLSX(){
+  if(typeof XLSX==='undefined'){ showToast('Cargando librería…'); return; }
+  const wb=hojasCostos(XLSX.utils.book_new()), fn='FONDO_Costos_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  XLSX.writeFile(wb,fn); showToast('✓ Descargado: '+fn);
+}
 function exportXLSX(){
   if(typeof XLSX==='undefined'){showToast('Cargando librería...');return}
   const wb=XLSX.utils.book_new();
@@ -3675,25 +3745,8 @@ function exportXLSX(){
   wsHist['!cols']=[{wch:16},{wch:10},{wch:25},{wch:10},{wch:14},{wch:30}];
   XLSX.utils.book_append_sheet(wb,wsHist,'HISTORIAL');
 
-  // INSUMOS
-  const insData=[['Ingrediente','Costo x kg','Categoría']];
-  Object.entries(S.prices).forEach(([k,v])=>insData.push([k,v,'']));
-  const wsIns=XLSX.utils.aoa_to_sheet(insData);
-  wsIns['!cols']=[{wch:25},{wch:15},{wch:15}];
-  XLSX.utils.book_append_sheet(wb,wsIns,'INSUMOS');
-
-  // COSTEO TOTAL
-  const costData=[['Receta','Costo Ingredientes','+ Empaque est.','Precio Venta','Utilidad','Margen %']];
-  const empaque=41;const precio=250;
-  Object.entries(R).forEach(([k,rec])=>{
-    const c=calcRecipeCost(k,1);
-    const util=precio-c-empaque;
-    const margen=(util/precio*100).toFixed(1);
-    costData.push([rec.name,c.toFixed(2),empaque,precio,util.toFixed(2),margen+'%']);
-  });
-  const wsCost=XLSX.utils.aoa_to_sheet(costData);
-  wsCost['!cols']=[{wch:30},{wch:20},{wch:15},{wch:15},{wch:12},{wch:10}];
-  XLSX.utils.book_append_sheet(wb,wsCost,'COSTEO TOTAL');
+  // Costos: los mismos datos que la pantalla de Costos (resumen, una hoja por baguette, sub-recetas e insumos)
+  hojasCostos(wb);
 
   const fn='FONDO_Sistema_'+new Date().toISOString().slice(0,10)+'.xlsx';
   XLSX.writeFile(wb,fn);
@@ -4709,7 +4762,7 @@ function baguetteCostBreakdown(bagKey){
   comps.forEach(c=>{
     if(!c.id||c.id==='nuevo') return;
     if(PAPAS_COMP_IDS.includes(c.id)){
-      rows.push({n:c.n||(c.id==='papas_top'?'Papas sobre el baguette':'Papas incluidas (en la caja)'), papas:true, det:`${fmtQ(c.g,'g')} fritas (${fmtQ(Math.round(papasCongeladas(c.g)*10)/10,'g')} congeladas) · papas + rub + aceite de freidora`, cost:papasPortionCost('clasica',c.g)});
+      rows.push({n:c.n||(c.id==='papas_top'?'Papas sobre el baguette':'Papas incluidas (en la caja)'), papas:true, g:c.g, det:`${fmtQ(c.g,'g')} fritas (${fmtQ(Math.round(papasCongeladas(c.g)*10)/10,'g')} congeladas) · papas + rub + aceite de freidora`, cost:papasPortionCost('clasica',c.g)});
       return;
     }
     if(PIECE_IDS.includes(c.id)){
@@ -4717,7 +4770,7 @@ function baguetteCostBreakdown(bagKey){
       rows.push({id:c.id, n:c.n||c.id, det:`${c.g} pza × ${fmtM(pr,2)}`, cost, al:insAlertaPrecio(c.id)});
     } else if(PROD_TO_RECIPE[c.id]){
       const cpg=costPerGProd(c.id);
-      rows.push({id:c.id, n:c.n||c.id, det:`${fmtQ(c.g,unitOfInv(c.id))} × ${fmtM((cpg*1000),2)}/${unitOfInv(c.id)==='ml'?'L':'kg'}`, cost:(c.g||0)*cpg, al:prodAlertaPrecio(c.id)});
+      rows.push({id:c.id, g:c.g, n:c.n||c.id, det:`${fmtQ(c.g,unitOfInv(c.id))} × ${fmtM((cpg*1000),2)}/${unitOfInv(c.id)==='ml'?'L':'kg'}`, cost:(c.g||0)*cpg, al:prodAlertaPrecio(c.id)});
     } else if(S.prices[c.id]!=null){
       const pr=insFifoPrecio(c.id); const cpg=pr/1000;
       rows.push({id:c.id, n:c.n||c.id, det:`${fmtQ(c.g,unitOfIns(c.id))} × ${fmtM(pr,2)}/${priceLbl(c.id)}`, cost:(c.g||0)*cpg, al:insAlertaPrecio(c.id)});
@@ -5468,9 +5521,69 @@ function cadenaHtml(id,nombre){
     ${ult?`<div>Última compra: ${costoEsc(ult.fecha)} · ${fmtM(ult.precioKg,2)}/kg</div>`:''}`;
 }
 function filaCosto(r,mx){
-  const tag=r.id?(PROD_TO_RECIPE[r.id]?'<span class="tag">Sub-receta</span>':origenBadge(r.id)):'';
-  const cad=r.id?`<details class="cc-det"><summary>¿de dónde sale?</summary><div class="det-body">${cadenaHtml(r.id,r.n)}</div></details>`:'';
-  return `<div class="cost-line"><div><span style="color:var(--crema);font-weight:600">${costoEsc(r.n)}</span>${r.al?` <span class="tag tag-warn">▲ ${r.al.pct.toFixed(0)}%</span>`:''} ${tag}<div style="font-size:11.5px;color:var(--text3)">${costoEsc(r.det)}</div>${cad}</div><div style="font-weight:700;color:var(--crema)">${fmtM(r.cost,2)}</div><div class="tr"><u style="width:${Math.max(2,r.cost/mx*100).toFixed(0)}%"></u></div></div>`;
+  const esSub=!!(r.id&&PROD_TO_RECIPE[r.id]);
+  const tag=r.id?(esSub?'<span class="tag">Sub-receta</span>':origenBadge(r.id)):'';
+  const real=esSub?costoRealProduccion(r.id):null, difReal=real&&Math.abs(real.pct)>10;
+  const cuerpo=esSub&&r.g>0?hojaSubReceta(r.id,r.g,r.cost):r.papas&&r.g>0?hojaPapas(r.g):r.id?cadenaHtml(r.id,r.n):'';
+  const cad=cuerpo?`<details class="cc-det"><summary>${esSub||r.papas?'ver sub-receta':'¿de dónde sale?'}</summary><div class="det-body">${cuerpo}</div></details>`:'';
+  return `<div class="cost-line"><div><span style="color:var(--crema);font-weight:600">${costoEsc(r.n)}</span>${r.al?` <span class="tag tag-warn">▲ ${r.al.pct.toFixed(0)}%</span>`:''} ${tag}${difReal?` <span class="tag tag-warn">Real ${real.pct>0?'+':''}${real.pct.toFixed(0)}% vs receta</span>`:''}<div style="font-size:11.5px;color:var(--text3)">${costoEsc(r.det)}</div>${cad}</div><div style="font-weight:700;color:var(--crema)">${fmtM(r.cost,2)}</div><div class="tr"><u style="width:${Math.max(2,r.cost/mx*100).toFixed(0)}%"></u></div></div>`;
+}
+// ----- Fase 5 · Hoja de costos estilo Excel FONDO -----
+// Gramos de cada ingrediente que lleva una porción de g gramos de sub-receta (misma cuenta que costPerGRecipe)
+function subRecetaPorcion(prodId,g){
+  const rk=PROD_TO_RECIPE[prodId], ins=rk&&RECIPE_INSUMOS[rk], rec=rk&&R[rk]; if(!ins||!rec) return [];
+  let f=0;
+  if(rec.rindeG>0) f=(rec.ing[0].a||1000)/rec.rindeG;
+  else { const masaG=ins.reduce((s,i)=>s+i.ratio*1000,0)*(rec.rendPct||1); f=masaG>0?1000/masaG:0; }
+  const por={}; ins.forEach(i=>{ por[i.id]=(por[i.id]||0)+i.ratio*f*g; });
+  return Object.entries(por).map(([id,gi])=>{ const cpg=getCostPerG(id); return {id,n:insName(id),g:gi,pkg:cpg*1000,cost:gi*cpg,sub:!!PROD_TO_RECIPE[id]}; }).sort((a,b)=>b.cost-a.cost);
+}
+function porLbl(prodId){ return unitOfInv(prodId)==='ml'?'L':'kg'; }
+// Costo real de producir: lo que costaron los insumos (FIFO) ÷ los kilos que se pesaron al terminar. Promedio de las últimas n.
+function costoRealProduccion(prodId,n){
+  const rk=PROD_TO_RECIPE[prodId]; if(!rk) return null;
+  const ps=(S.producciones||[]).filter(p=>p.subreceta===rk&&p.kg>0&&p.costo>0).slice(0,n||5);
+  if(!ps.length) return null;
+  const kg=ps.reduce((s,p)=>s+p.kg,0), c=ps.reduce((s,p)=>s+p.costo,0), real=c/kg, receta=costPerGRecipe(prodId)*1000;
+  return {n:ps.length,real,receta,pct:receta>0?(real/receta-1)*100:0,ultima:ps[0].fecha||''};
+}
+function hojaSubReceta(id,g,usado){
+  const fil=subRecetaPorcion(id,g); if(!fil.length) return cadenaHtml(id,'');
+  const tot=fil.reduce((s,f)=>s+f.cost,0), u=porLbl(id), real=costoRealProduccion(id);
+  const lotes=(S.prodLotes&&S.prodLotes[id]||[]).filter(l=>l.g>0.001);
+  return `<div style="overflow-x:auto"><table class="tbl hoja"><thead><tr><th>Insumo</th><th class="n">g</th><th class="n">$/kg</th><th class="n">Costo</th></tr></thead><tbody>
+    ${fil.map(f=>`<tr><td>${costoEsc(f.n)}${f.sub?' <span class="tag">Sub-receta</span>':''}</td><td class="n">${fmtN(f.g,1)}</td><td class="n">${fmtM(f.pkg,0)}</td><td class="n">${fmtM(f.cost,2)}</td></tr>`).join('')}
+    <tr><td><b>Total receta hoy</b></td><td class="n">${fmtN(g,0)}</td><td class="n">${fmtM(tot/g*1000,0)}</td><td class="n"><b>${fmtM(tot,2)}</b></td></tr></tbody></table></div>
+    ${Math.abs(usado-tot)>0.005?`<div style="margin-top:4px">La ficha usa <b>${fmtM(usado,2)}</b>: sale del lote producido que está saliendo (${fmtM(costPerGProd(id)*1000,2)}/${u}), no de la receta.</div>`:''}
+    <div style="margin-top:4px">${real?`Costo real de tus últimas ${real.n} producciones: <b>${fmtM(real.real,2)}/${u}</b> · receta hoy ${fmtM(real.receta,2)}/${u} · <span class="tag ${Math.abs(real.pct)>10?'tag-warn':'tag-ok'}">${real.pct>0?'+':''}${real.pct.toFixed(0)}%</span>`:'Aún no hay producciones registradas: no hay costo real con qué comparar.'}</div>
+    ${lotes.length?`<div>Lotes producidos con stock: ${lotes.map(l=>`${fmtQ(l.g,'g')} a ${fmtM(l.cpg*1000,2)}/${u}${l.ts?' · '+fmtDay(l.ts):''}`).join(' · ')}</div>`:''}`;
+}
+function hojaPapas(g){
+  const n=papasNeeds(g,'clasica'), fil=Object.keys(n).filter(id=>INSUMOS.some(x=>x.id===id)).map(id=>({n:insName(id),q:n[id],u:unitOfIns(id),cost:n[id]*insFifoPrecio(id)/pdiv(id)}));
+  return `<div style="overflow-x:auto"><table class="tbl hoja"><thead><tr><th>Insumo</th><th class="n">Cantidad</th><th class="n">Costo</th></tr></thead><tbody>
+    ${fil.map(f=>`<tr><td>${costoEsc(f.n)}</td><td class="n">${fmtQ(f.q,f.u)}</td><td class="n">${fmtM(f.cost,2)}</td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td></td><td class="n"><b>${fmtM(fil.reduce((s,f)=>s+f.cost,0),2)}</b></td></tr></tbody></table></div>
+    <div style="margin-top:4px">${fmtQ(g,'g')} fritas salen de ${fmtQ(Math.round(papasCongeladas(g)*10)/10,'g')} congeladas. Gramos, sal y freidora: Configuración → Papas a la francesa.</div>`;
+}
+// Sub-recetas que usan las baguettes activas (incluye las que van dentro de otra sub-receta)
+function subRecetasEnUso(){
+  const out=[], seen=new Set(), G=S.bagGramajes||DEFAULT_BAG_GRAMAJES;
+  const walk=id=>{ const rk=PROD_TO_RECIPE[id]; if(!rk||seen.has(id)) return; seen.add(id); out.push(id); (RECIPE_INSUMOS[rk]||[]).forEach(i=>walk(i.id)); };
+  activeBagKeys().forEach(b=>(G[b]||[]).forEach(c=>c.id&&walk(c.id)));
+  return out;
+}
+function subRecetasRealCard(){
+  const ids=subRecetasEnUso(); if(!ids.length) return '';
+  const fil=ids.map(id=>({id,n:R[PROD_TO_RECIPE[id]].name,u:porLbl(id),receta:costPerGRecipe(id)*1000,real:costoRealProduccion(id)}));
+  const conReal=fil.filter(f=>f.real).length;
+  return `<div class="card">
+    <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-leaf"/></svg></span>Sub-recetas: costo real vs receta</div>
+    <p style="font-size:12.5px;color:var(--text2);margin:-2px 0 6px;line-height:1.5">Real = lo que costaron los insumos al producir ÷ los kilos que pesaste al terminar (promedio de las últimas 5). Si se aleja más de 10 % de la receta, revisa el rendimiento o los precios.</p>
+    <div style="overflow-x:auto"><table class="tbl hoja"><thead><tr><th>Sub-receta</th><th class="n">Receta</th><th class="n">Real</th><th class="n">Dif.</th></tr></thead><tbody>
+    ${fil.map(f=>`<tr><td>${costoEsc(f.n)}</td><td class="n">${fmtM(f.receta,0)}/${f.u}</td><td class="n">${f.real?fmtM(f.real.real,0)+'/'+f.u:'—'}</td><td class="n">${f.real?`<span class="tag ${Math.abs(f.real.pct)>10?'tag-warn':'tag-ok'}">${f.real.pct>0?'+':''}${f.real.pct.toFixed(0)}%</span>`:'<span style="color:var(--text3)">sin producción</span>'}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${conReal?'':'<div class="empty-note" style="margin-top:8px">Todavía no hay producciones registradas. Al terminar una receta y pesar las bolsas, aquí aparece su costo real.</div>'}
+  </div>`;
 }
 function filasInsumos(keys,esAndres){
   const ids=[...new Set(keys.flatMap(insumosDeBag))].sort((a,b)=>insName(a).localeCompare(insName(b),'es'));
@@ -5540,10 +5653,15 @@ function renderCostos(){
     </tbody></table></div>
   </div>
   ${papasCostosCard(esAndres,bru)}
+  ${subRecetasRealCard()}
   <div class="card">
     <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-leaf"/></svg></span>Precios de insumos</div>
     <p style="font-size:12.5px;color:var(--text2);margin:-2px 0 6px;line-height:1.5">Orden de uso: <b>manual</b> (lo fijas tú, con nota) › <b>real</b> (lote FIFO más viejo con stock) › <b>referencia</b>. ${esAndres?'Tú editas los precios manuales.':'Solo Andres edita los precios manuales.'}</p>
     ${filasInsumos(keys,esAndres)}
+  </div>
+  <div class="card">
+    <button class="btn btn-outline" style="width:100%;min-height:52px" onclick="exportCostosXLSX()">Descargar costos en Excel</button>
+    <div style="font-size:12px;color:var(--text3);margin-top:6px;line-height:1.45">Resumen, una hoja por baguette con sus sub-recetas, sub-recetas real vs receta y precios de insumos.</div>
   </div>`;
 }
 function setCostoBag(k){ _costoBag=k; renderCostos(); }
