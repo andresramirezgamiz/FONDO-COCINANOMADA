@@ -2518,7 +2518,7 @@ async function initSB(){
         const descPrev=new Map((S.ventas||[]).filter(v=>v.desc).map(v=>[v.orden?v.plat+'#'+v.orden:v.plat+'@'+v.ts,v.desc]));
         const todas=vts.map(v=>({
           desc:descPrev.get(v.orden?v.plataforma+'#'+v.orden:v.plataforma+'@'+(v.created_at?new Date(v.created_at).getTime():0)),
-          plat:v.plataforma, items:v.items||{}, bolsas:v.bolsas||0, orden:v.orden||'',
+          plat:v.plataforma, items:v.items||{}, bolsas:v.bolsas||0, orden:v.orden||'', costoDet:v.costo_detalle||null,
           bruto:v.bruto, comision:v.comision, neto:v.neto, costo:v.costo, utilidad:v.utilidad,
           user:v.usuario, ts:v.created_at?new Date(v.created_at).getTime():Date.now(), cat:v.created_at||null,
           anulada:!!v.anulada, anuladaPor:v.anulada_por||'', motivoAnul:v.motivo_anulacion||'', invDesc:v.inventario_descontado!==false,
@@ -6006,7 +6006,7 @@ async function registrarVenta(t){
   const desc=aplicarConsumoVenta(items,bolsas,`Venta ${ventaPlatName(_ventaPlat)}${t.orden?' #'+t.orden:''} · ${now.toLocaleString('es-MX')}`);
   // Registrar venta
   const venta={
-    plat:_ventaPlat, items, bolsas, orden:t.orden||'', desc,
+    plat:_ventaPlat, items, bolsas, orden:t.orden||'', desc, costoDet:costoDetalle(items),
     bruto:t.bruto, comision:t.comision, neto:t.neto, costo:t.costo, utilidad:t.utilidad,
     user:S.users.venta||S.activeUser||'Andres',
     time:now.toLocaleDateString('es-MX',{day:'2-digit',month:'short'})+' '+now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),
@@ -6037,11 +6037,16 @@ async function insertVenta(sb,v){
   };
   if(v.orden) fila.orden=v.orden;
   if(v.invDesc===false) fila.inventario_descontado=false;   // importada: su consumo aún no se resta (supabase/012)
+  if(v.costoDet&&Object.keys(v.costoDet).length) fila.costo_detalle=v.costoDet;   // costo de cada producto al vender (supabase/015)
+  // Si falta una columna porque no se ha corrido su SQL, se quita y se reintenta para no perder la venta:
+  //   015 costo_detalle: el tablero usa el costo de hoy · 012 inventario_descontado: quien llama resta el inventario de una vez
+  //   010 orden: se guarda sin número. Un folio repetido (23505) nunca se reintenta: su mensaje también dice "orden".
+  const opcionales={costo_detalle:()=>{ v.sin015=true; }, inventario_descontado:()=>{ v.invDesc=true; v.sin012=true; }, orden:()=>{}};
   let { error } = await sb.from('fondo_ventas').insert(fila);
-  // Sin supabase/012: no se puede dejar pendiente; se guarda y quien llama resta el inventario de una vez
-  if(error&&'inventario_descontado' in fila&&/inventario_descontado/.test(error.message||'')){ delete fila.inventario_descontado; v.invDesc=true; v.sin012=true; ({ error } = await sb.from('fondo_ventas').insert(fila)); }
-  // Sin supabase/010 (sin columna "orden"): se guarda la venta sin el número para no perderla
-  if(error&&fila.orden&&/orden/.test(error.message||'')){ delete fila.orden; ({ error } = await sb.from('fondo_ventas').insert(fila)); }
+  for(let i=0;i<3&&error&&error.code!=='23505';i++){
+    const col=Object.keys(opcionales).find(c=>c in fila&&new RegExp(c).test(error.message||'')); if(!col) break;
+    delete fila[col]; opcionales[col](); ({ error } = await sb.from('fondo_ventas').insert(fila));
+  }
   if(error) throw error;
   v.cat=fila.created_at;
 }
@@ -6276,15 +6281,22 @@ function importCaptura(folio,k,v){ const m=(_imp.manual=_imp.manual||{}); m[foli
 function importSetCol(k,v){ const c=S.importCfg=S.importCfg||{}; c.cols=c.cols||{}; c.cols[_imp.plat]={...(c.cols[_imp.plat]||{}),[k]:v}; saveS(); saveCfgToDB('importCfg',S.importCfg); importRender(); }
 function importMapear(nombre,key){ if(!key) return; const c=S.importCfg=S.importCfg||{}; c.prodMap={...(c.prodMap||{}),[nombre]:key}; saveS(); saveCfgToDB('importCfg',S.importCfg); importRender(); }
 // Costo de los productos de una venta con el costeo actual (un extra sin gramaje no suma; queda como TODO)
-function costoItems(items){
-  let c=0;
-  Object.entries(items).forEach(([k,q])=>{
-    if(BAG_NAMES[k]) c+=q*baguetteCost(k);
-    else if(PAPAS_VER[k]) c+=q*(papasPortionCost(PAPAS_VER[k])+empaqueCostPapas());
-    else if(VENTA_EXTRAS[k]){ const x=VENTA_EXTRAS[k]; if(x.papas) c+=q*(papasPortionCost(x.papas)+empaqueCostPapas()); x.comps.forEach(cp=>{ if(cp.g!=null) c+=q*cp.g*costPerGProd(cp.id); }); }
-  });
-  return c;
+// Costo de UNA pieza de cada producto de venta, con los precios de este momento
+function costoUnitItem(k){
+  if(BAG_NAMES[k]) return baguetteCost(k);
+  if(PAPAS_VER[k]) return papasPortionCost(PAPAS_VER[k])+empaqueCostPapas();
+  if(VENTA_EXTRAS[k]){ const x=VENTA_EXTRAS[k]; let c=x.papas?papasPortionCost(x.papas)+empaqueCostPapas():0; x.comps.forEach(cp=>{ if(cp.g!=null) c+=cp.g*costPerGProd(cp.id); }); return c; }
+  return 0;
 }
+// Lo que se guarda en cada venta (supabase/015): costo unitario de cada producto al momento de vender
+function costoDetalle(items){
+  const d={}; Object.entries(items||{}).forEach(([k,q])=>{ if(+q>0) d[k]=Math.round(costoUnitItem(k)*100)/100; }); return d;
+}
+function costoItems(items){
+  let c=0; Object.entries(items).forEach(([k,q])=>{ c+=q*costoUnitItem(k); }); return c;
+}
+// Costo de una pieza en una venta ya hecha: el guardado al vender; si la venta es anterior a 015, el de hoy (estimado)
+function costoUnitVenta(v,k){ const d=v&&v.costoDet; return d&&d[k]!=null?+d[k]:baguetteCost(k); }
 async function importConfirmar(){
   if(_importando||!_imp) return;
   const a=importAnalizar(), def=IMPORT_DEF[_imp.plat], listos=a.pedidos.filter(p=>p.listo);
@@ -6301,7 +6313,7 @@ async function importConfirmar(){
     for(const p of listos){
       if(yaSet.has(p.folio)){ repetidos++; continue; }
       const costo=costoItems(p.items), neto=p.total-p.comision;
-      const v={plat:def.plat,items:p.items,bolsas:0,orden:p.folio,bruto:p.total,comision:p.comision,neto,costo,utilidad:neto-costo,user:S.activeUser||'',ts:p.fecha.getTime(),invDesc:false,
+      const v={plat:def.plat,items:p.items,bolsas:0,orden:p.folio,costoDet:costoDetalle(p.items),bruto:p.total,comision:p.comision,neto,costo,utilidad:neto-costo,user:S.activeUser||'',ts:p.fecha.getTime(),invDesc:false,
         time:p.fecha.toLocaleDateString('es-MX',{day:'2-digit',month:'short'})+' '+p.fecha.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})};
       try{ await insertVenta(sb,v); }
       catch(e){ if(e&&e.code==='23505'){ repetidos++; continue; } throw e; }   // folio repetido (supabase/011)
@@ -7644,7 +7656,7 @@ function dvRec(v){
   if(DV.bag!=='all'){
     const q=items[DV.bag]||0; if(!(q>0)) return null;
     const bruto=q*getSalePrice(DV.bag,v.plat);
-    return {v,ts:v.ts,hr,plat:v.plat,bruto,comision:bruto*getCommission(v.plat),costo:q*baguetteCost(DV.bag),bags:{[DV.bag]:q},papas:0};
+    return {v,ts:v.ts,hr,plat:v.plat,bruto,comision:bruto*getCommission(v.plat),costo:q*costoUnitVenta(v,DV.bag),bags:{[DV.bag]:q},papas:0};
   }
   const bags={}; bagKeys.forEach(k=>{ bags[k]=items[k]; });
   return {v,ts:v.ts,hr,plat:v.plat,bruto:+v.bruto||0,comision:+v.comision||0,costo:+v.costo||0,bags,papas};
@@ -7746,23 +7758,24 @@ function dvSemanaHtml(recs){
   const prom=a.map(x=>x.dias.size?x.bruto/x.dias.size:0), mx=Math.max(...prom,1), mejor=prom.indexOf(Math.max(...prom));
   return `<div class="ch-t">Por día de la semana · promedio por día</div>`+a.map((x,i)=>`<div class="hrow"><div class="nm">${D[i]}</div><div class="tr"><u style="width:${(prom[i]/mx*100).toFixed(0)}%;background:${i===mejor&&prom[i]>0?'var(--dorado)':'rgba(236,231,214,.3)'}"></u></div><div class="vl">${x.n?fmtM(prom[i],0):'—'}<small>${x.n?(x.n/x.dias.size).toFixed(1)+' pedidos/día':'sin ventas'}</small></div></div>`).join('');
 }
-// Margen real por baguette: ingreso según lo cobrado en cada pedido, comisión real del pedido y costo actual de la ficha
+// Margen real por baguette: ingreso según lo cobrado en cada pedido, comisión real del pedido y costo guardado al vender
+// (ventas anteriores a supabase/015: costo de hoy, contadas en "est" para avisar)
 function dvMargenBag(recs){
   const B={};
   recs.forEach(r=>{
     const v=r.v||{}, bruto=r.bruto||0, ks=Object.keys(r.bags||{}); if(!ks.length||!(bruto>0)) return;
     const val=k=>r.bags[k]*getSalePrice(k,r.plat), lista=ks.reduce((s,k)=>s+val(k),0), f=lista>bruto?bruto/lista:1;   // si hubo promoción, se reparte
-    ks.forEach(k=>{ const ing=val(k)*f, o=B[k]||(B[k]={q:0,ing:0,com:0,costo:0}); o.q+=r.bags[k]; o.ing+=ing; o.com+=(r.comision||0)*ing/bruto; o.costo+=r.bags[k]*baguetteCost(k); });
+    ks.forEach(k=>{ const ing=val(k)*f, o=B[k]||(B[k]={q:0,ing:0,com:0,costo:0,est:0}); o.q+=r.bags[k]; o.ing+=ing; o.com+=(r.comision||0)*ing/bruto; o.costo+=r.bags[k]*costoUnitVenta(v,k); if(!(v.costoDet&&v.costoDet[k]!=null)) o.est+=r.bags[k]; });
   });
   return B;
 }
 function dvMargenBagHtml(recs){
   const B=dvMargenBag(recs), ks=Object.keys(B).sort((a,b)=>B[b].q-B[a].q); if(!ks.length) return '';
-  const bruta=finMode()==='bruta';
+  const bruta=finMode()==='bruta', est=ks.reduce((s,k)=>s+B[k].est,0), q=ks.reduce((s,k)=>s+B[k].q,0);
   return `<div class="ch-t">Margen real por baguette</div><div style="overflow-x:auto"><table class="dv-t"><thead><tr><th>Baguette</th><th>Pzas</th><th>Utilidad c/u</th><th>Margen</th><th>Precio</th><th>Comisión</th><th>Costo</th></tr></thead><tbody>${ks.map(k=>{
     const o=B[k], u=(o.ing-(bruta?0:o.com)-o.costo)/o.q, m=o.ing>0?(o.ing-(bruta?0:o.com)-o.costo)/o.ing*100:0;
-    return `<tr><td>${BAG_NAMES[k]||k}</td><td>${o.q}</td><td><b style="color:${marginColor(m)}">${fmtM(u,0)}</b></td><td style="color:${marginColor(m)}">${m.toFixed(0)}%</td><td>${fmtM(o.ing/o.q,0)}</td><td>${fmtM(o.com/o.q,0)}</td><td>${fmtM(o.costo/o.q,0)}</td></tr>`; }).join('')}</tbody></table></div>
-    <div style="font-size:11.5px;color:var(--text3);margin-top:6px;line-height:1.45">Ingreso y comisión salen de lo cobrado en cada pedido; el costo es el de la ficha de hoy${bruta?' (modo utilidad bruta: sin restar comisión)':''}.</div>`;
+    return `<tr><td>${BAG_NAMES[k]||k}${o.est?'<sup title="Incluye ventas con costo estimado">*</sup>':''}</td><td>${o.q}</td><td><b style="color:${marginColor(m)}">${fmtM(u,0)}</b></td><td style="color:${marginColor(m)}">${m.toFixed(0)}%</td><td>${fmtM(o.ing/o.q,0)}</td><td>${fmtM(o.com/o.q,0)}</td><td>${fmtM(o.costo/o.q,0)}</td></tr>`; }).join('')}</tbody></table></div>
+    <div style="font-size:11.5px;color:var(--text3);margin-top:6px;line-height:1.45">Ingreso y comisión salen de lo cobrado en cada pedido; el costo es el que tenía cada baguette al venderla${bruta?' (modo utilidad bruta: sin restar comisión)':''}.${est?` <b>*</b> ${est===q?'Todas las piezas son':`${est} de ${q} piezas son`} de ventas anteriores a guardar el costo: usan el costo de hoy (estimado).`:''}</div>`;
 }
 // Mermas registradas en el periodo (insumos tirados), con su costo
 let _dvMermaKey='', _dvMermaRows=null;
