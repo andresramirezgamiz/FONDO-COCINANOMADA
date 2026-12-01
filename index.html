@@ -688,6 +688,21 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
 .cot-cond summary{cursor:pointer;font-weight:700;color:var(--crema);min-height:44px;display:flex;align-items:center}
 .cot-ta{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font-family:var(--sans);font-size:16px;line-height:1.45;padding:12px 13px;resize:vertical}
 .cot-paper{border-radius:14px;overflow:hidden;margin-bottom:10px;box-shadow:0 14px 34px -18px rgba(0,0,0,.9)}
+.bol-box{margin:10px 0 2px;padding:10px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid var(--border)}
+.bol-t{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--text2);margin-bottom:8px}.bol-t b{color:var(--crema)}.bol-sig b{color:var(--dorado-light)}
+.bol-row{display:flex;flex-wrap:wrap;gap:8px}
+.bol{min-width:62px;min-height:62px;padding:7px 8px;border-radius:14px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-family:var(--sans);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;transition:transform .12s ease-out,background .2s,border-color .2s,opacity .2s}
+.bol b{font-family:var(--serif);font-size:22px;line-height:1;color:var(--crema)}.bol span{font-size:10.5px}.bol em{font-style:normal;font-size:9.5px;color:var(--text3)}
+.bol.inc{border-style:dashed}.bol.inc b{color:#f0a36a}
+.bol.toca{border-color:var(--dorado);box-shadow:0 0 0 2px rgba(201,162,75,.22)}
+.bol.ab{background:rgba(45,106,79,.2);border-color:rgba(108,199,154,.55)}.bol.ab b{color:var(--verde-light)}
+span.bol{cursor:default}
+.bol-ab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--text2)}.bol-ab b{color:var(--verde-light)}
+.bol-av{margin-top:8px;font-size:12px;color:#ffcc44;line-height:1.4}
+.bol-step{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.bol-step button{width:64px;height:64px;border-radius:18px;border:1px solid var(--border2);background:var(--surface2);color:var(--crema);font-size:32px;font-weight:600;line-height:1;cursor:pointer}
+.bol-cnt{text-align:center}.bol-cnt b{display:block;font-family:var(--serif);font-size:44px;line-height:1;color:var(--dorado-light)}.bol-cnt span{font-size:12px;color:var(--text2)}
+.bol-res{margin-top:4px}.bol-tot{font-size:13px;color:var(--text2);margin-top:8px}.bol-tot b{color:var(--crema)}
 .chk-ds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .chk-d{position:relative;text-align:left;min-height:86px;padding:12px 12px 10px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--sans);cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:transform .12s ease-out,border-color .2s,background .2s}
 .chk-d b{font-size:15px;color:var(--crema)}.chk-d span{font-size:11.5px;line-height:1.35}.chk-d em{font-style:normal;font-size:11px;color:#f0a36a}
@@ -1189,7 +1204,7 @@ input[type=checkbox]:checked{animation:chkPop .28s var(--ease)}
     </div>
   </div>
   <div class="inp-group"><label class="lbl">Producto</label>
-    <div class="sel-wrap"><select id="mEntProd"></select></div>
+    <div class="sel-wrap"><select id="mEntProd" onchange="buildBags('mEntBags','mEntNum')"></select></div>
   </div>
   <div class="inp-group"><label class="lbl">¿Cuántas bolsas?</label>
     <input type="number" id="mEntNum" min="1" max="20" value="1" onchange="buildBags('mEntBags','mEntNum')">
@@ -2449,6 +2464,7 @@ async function initSB(){
         if(r.key==='aparte') S.aparte={...(S.aparte||{}),...r.value};
         if(r.key==='fijos'&&Array.isArray(r.value)) S.fijos=r.value;
         if(r.key==='importCfg') S.importCfg=r.value;
+        if(r.key==='bolsas'&&r.value){ S.bolsas=r.value; try{ localStorage.setItem('fondo_bolsas',JSON.stringify(r.value)); }catch(e){} }
         if(r.key==='cotCfg'&&r.value){ S.cotCfg=r.value; try{ localStorage.setItem('fondo_cotcfg',JSON.stringify(r.value)); }catch(e){} }
         // Ajustes de costos compartidos: la nube manda (los define Andres)
         if(COSTO_CFG_KEYS.includes(r.key)&&(!['platforms','empaques'].includes(r.key)||Array.isArray(r.value))){ S[r.key]=r.value; _cfgNube.add(r.key); }
@@ -3166,6 +3182,7 @@ function renderInv(){
     </div>
     <div class="bar"><div class="bar-fill ${barC}" style="width:${pct}%"></div></div>
     ${stockLineHtml(prod)}
+    ${bolsasHtml(prod)}
     <div class="btn-row" onclick="event.stopPropagation()">
       <button class="btn btn-verde btn-sm" onclick="openEntrada('${prod.id}')">+ Entrada</button>
       <button class="btn btn-rojo btn-sm" onclick="openSalida('${prod.id}')">− Salida</button>
@@ -3492,12 +3509,89 @@ function selUser(el,type){
   el.classList.add('on');S.users[type]=el.textContent;
 }
 
+// ================================================================
+// BOLSAS NUMERADAS de producto final
+//   Al registrar stock: tantas bolsas de la medida estándar + (opcional) una incompleta con su peso real.
+//   Cada bolsa recibe un número (1, 2, 3…) para rotularla. En Producto se toca el número para marcarla ABIERTA
+//   y, cuando se acaba, TERMINADA. Marcar bolsas NO cambia los gramos: el stock sigue bajando con las ventas.
+//   Se guarda en la config compartida "bolsas" (fondo_config): la ven los 3 socios.
+// ================================================================
+function bolsasCfg(){
+  if(!S.bolsas){ try{ S.bolsas=JSON.parse(localStorage.getItem('fondo_bolsas')||'null'); }catch(e){} }
+  if(!S.bolsas||typeof S.bolsas!=='object') S.bolsas={};
+  S.bolsas.std=S.bolsas.std||{}; S.bolsas.b=S.bolsas.b||{};
+  return S.bolsas;
+}
+let _bolsasT=null;
+function bolsasSave(){
+  try{ localStorage.setItem('fondo_bolsas',JSON.stringify(S.bolsas)); }catch(e){}
+  clearTimeout(_bolsasT); _bolsasT=setTimeout(()=>saveCfgToDB('bolsas',S.bolsas),500);
+}
+function bolsaStd(id){ const c=bolsasCfg(), p=INV.find(x=>x.id===id); return +c.std[id]>0?+c.std[id]:((p&&p.bolsa)||500); }
+function bolsasDe(id){ return (bolsasCfg().b[id]||[]).slice().sort((a,b)=>a.n-b.n); }
+// Siguiente número: sigue la cuenta mientras queden bolsas; cuando ya no queda ninguna, vuelve a empezar en 1
+function bolsaSigNum(id){ const L=bolsasCfg().b[id]||[]; return L.length?Math.max(...L.map(x=>x.n))+1:1; }
+function bolsasAgregar(id,pesos,user){
+  const c=bolsasCfg(), std=bolsaStd(id), L=c.b[id]=c.b[id]||[]; let n=bolsaSigNum(id); const nuevas=[];
+  pesos.filter(g=>g>0).forEach(g=>{ const b={n:n++,g,ts:Date.now(),user:user||S.activeUser||'',inc:g<std*0.98}; L.push(b); nuevas.push(b); });
+  bolsasSave(); return nuevas;
+}
+// Tocar una bolsa: cerrada → abierta. Tocar una abierta la vuelve a cerrar (por si fue un error).
+function bolsaTocar(id,n){
+  const b=(bolsasCfg().b[id]||[]).find(x=>x.n===n); if(!b) return;
+  if(b.ab){ delete b.ab; showToast('Bolsa '+n+' cerrada de nuevo'); }
+  else { b.ab={ts:Date.now(),user:S.activeUser||''}; showToast('Bolsa '+n+' abierta ✓'); }
+  bolsasSave(); renderInv();
+}
+function bolsaTerminar(id,n){
+  const c=bolsasCfg(); c.b[id]=(c.b[id]||[]).filter(x=>x.n!==n); bolsasSave(); renderInv(); showToast('Bolsa '+n+' terminada ✓');
+}
+// Bolsas en la tarjeta del producto: primero la que toca usar (incompleta, luego la más vieja)
+function bolsasHtml(prod){
+  const L=bolsasDe(prod.id); if(!L.length) return '';
+  const cerr=L.filter(b=>!b.ab), ab=L.filter(b=>b.ab), u=prod.u||'g';
+  const toca=cerr.slice().sort((a,b)=>(b.inc?1:0)-(a.inc?1:0)||a.ts-b.ts||a.n-b.n)[0];
+  const enBolsas=L.reduce((s,b)=>s+b.g,0), stk=S.inv[prod.id]||0, cerradas=cerr.reduce((s,b)=>s+b.g,0);
+  const chip=b=>`<button class="bol ${b.ab?'ab':''} ${b.inc?'inc':''} ${toca&&toca.n===b.n?'toca':''}" onclick="bolsaTocar('${prod.id}',${b.n})" aria-label="Bolsa ${b.n}, ${fmtN(b.g,0)} ${u}${b.ab?', abierta':''}"><b>${b.n}</b><span>${fmtN(b.g,0)} ${u}</span><em>${fmtDay(b.ts)}</em></button>`;
+  // Aviso si lo que dicen las bolsas cerradas ya no cabe en el stock (se vendió más de lo que se ha abierto)
+  const aviso=cerradas>stk+bolsaStd(prod.id)*0.5?`<div class="bol-av">Las bolsas cerradas suman ${fmtQ(cerradas,u)} y el stock es ${fmtQ(stk,u)}: falta marcar alguna como abierta o terminada.</div>`:'';
+  return `<div class="bol-box" onclick="event.stopPropagation()">
+    <div class="bol-t"><span><b>${cerr.length}</b> cerrada${cerr.length===1?'':'s'}${ab.length?` · <b>${ab.length}</b> abierta${ab.length===1?'':'s'}`:''}</span>${toca?`<span class="bol-sig">Toca usar la <b>${toca.n}</b></span>`:''}</div>
+    <div class="bol-row">${L.map(chip).join('')}</div>
+    ${ab.map(b=>`<div class="bol-ab"><span>Bolsa <b>${b.n}</b> abierta · ${costoEsc(b.ab.user||'')} ${agoTxt(b.ab.ts)}</span><button class="btn btn-ghost btn-sm" onclick="bolsaTerminar('${prod.id}',${b.n})">Se acabó</button></div>`).join('')}
+    ${aviso}</div>`;
+}
+// Producto que se está capturando en cada ventana
+function bagsProd(containerId){ if(containerId==='mEntBags') return document.getElementById('mEntProd')?.value||''; const rk=S.guide.recKey||S.currentRec; return (rk&&R[rk]&&R[rk].invId)||''; }
 function buildBags(containerId,numId){
-  const n=parseInt(document.getElementById(numId).value)||1;
-  const c=document.getElementById(containerId);c.innerHTML='';
-  for(let i=0;i<n;i++){
-    c.innerHTML+=`<div class="bag-row"><span class="bag-lbl">Bolsa ${i+1}:</span><input type="number" placeholder="gramos" class="bw" value="1000"><span class="bag-unit">g</span></div>`;
-  }
+  const c=document.getElementById(containerId), id=bagsProd(containerId), u=unitOfInv(id), std=bolsaStd(id);
+  const ni=document.getElementById(numId); ni.min=0; if(ni.value===''||isNaN(parseInt(ni.value))) ni.value=1;
+  c.dataset.num=numId;
+  c.innerHTML=`<div class="bol-step"><button type="button" aria-label="Una bolsa menos" onclick="bagsPaso('${containerId}',-1)">−</button><div class="bol-cnt"><b id="${containerId}_n">${parseInt(ni.value)||0}</b><span>bolsas completas</span></div><button type="button" aria-label="Una bolsa más" onclick="bagsPaso('${containerId}',1)">+</button></div>
+    <div class="cot-2"><div class="inp-group"><label class="lbl">Medida por bolsa (${u})</label><input type="number" inputmode="decimal" min="1" step="any" id="${containerId}_std" value="${std}" oninput="bagsCalc('${containerId}')"></div>
+    <div class="inp-group"><label class="lbl">Bolsa incompleta (${u})</label><input type="number" inputmode="decimal" min="0" step="any" id="${containerId}_inc" placeholder="si sobró" oninput="bagsCalc('${containerId}')"></div></div>
+    <div class="bol-res" id="${containerId}_res"></div><div id="${containerId}_bw" style="display:none"></div>`;
+  ni.closest('.inp-group').style.display='none';   // el número se mueve con los botones grandes
+  bagsCalc(containerId);
+}
+function bagsPaso(containerId,d){ const c=document.getElementById(containerId), ni=document.getElementById(c.dataset.num); ni.value=Math.max(0,Math.min(40,(parseInt(ni.value)||0)+d)); bagsCalc(containerId); }
+function bagsCalc(containerId){
+  const c=document.getElementById(containerId), id=bagsProd(containerId), u=unitOfInv(id);
+  const n=Math.max(0,parseInt(document.getElementById(c.dataset.num).value)||0), std=parseFloat(document.getElementById(containerId+'_std').value)||0, inc=parseFloat(document.getElementById(containerId+'_inc').value)||0;
+  const pesos=[]; for(let i=0;i<n;i++) pesos.push(std); if(inc>0) pesos.push(inc);
+  document.getElementById(containerId+'_n').textContent=n;
+  document.getElementById(containerId+'_bw').innerHTML=pesos.map(g=>`<input class="bw" value="${g}">`).join('');
+  const n0=bolsaSigNum(id), nums=pesos.map((g,i)=>n0+i), tot=pesos.reduce((a,b)=>a+b,0);
+  document.getElementById(containerId+'_res').innerHTML=pesos.length&&std>0?
+    `<div class="bol-row">${pesos.map((g,i)=>`<span class="bol ${g<std*0.98?'inc':''}"><b>${nums[i]}</b><span>${fmtN(g,0)} ${u}</span></span>`).join('')}</div>
+     <div class="bol-tot">Rotula ${nums.length===1?'la bolsa <b>'+nums[0]+'</b>':'las bolsas <b>'+nums[0]+'</b> a <b>'+nums[nums.length-1]+'</b>'} · Total <b>${fmtQ(tot,u)}</b></div>`
+    :'<div class="bol-tot">Agrega al menos una bolsa.</div>';
+}
+function bagsStd(containerId){ return parseFloat(document.getElementById(containerId+'_std')?.value)||0; }
+// Después de registrar: guarda la medida (si cambió) y numera las bolsas
+function bagsRegistrar(containerId,prodId,pesos,user){
+  const std=bagsStd(containerId), c=bolsasCfg(); if(std>0&&std!==bolsaStd(prodId)) c.std[prodId]=std;
+  const nuevas=bolsasAgregar(prodId,pesos,user); return nuevas.length?(nuevas.length===1?'bolsa '+nuevas[0].n:'bolsas '+nuevas[0].n+' a '+nuevas[nuevas.length-1].n):'';
 }
 
 function openEntrada(prodId){
@@ -3535,7 +3629,8 @@ async function confirmEntrada(){
   h.cat=await saveHistToDB({tipo:'entrada',nombre:p.n,weights,user:S.users.entrada,total});
   saveS();
   closeM('mEntrada');renderInv();
-  if(okInv&&h.cat) showToast('✓ +'+total+'g de '+p.n+' — guardado en nube');   // si falló, se queda el aviso de avisoNube
+  const rot=bagsRegistrar('mEntBags',prodId,weights,S.users.entrada); renderInv();
+  if(okInv&&h.cat) showToast('✓ +'+fmtQ(total,p.u)+' de '+p.n+(rot?' · rotula '+rot:''));   // si falló, se queda el aviso de avisoNube
 }
 
 async function confirmSalida(){
@@ -4362,6 +4457,7 @@ function openFinishModal(){
   if(!S.currentRec){showToast('Primero selecciona una receta');return;}
   const rec=R[S.currentRec];
   document.getElementById('mRegName').textContent=`Receta: ${rec.name} · Factor: ${S.scaleFactor.toFixed(2)}x · Debe rendir ~${fmtQ(Math.round(rindeReceta(S.currentRec)*S.scaleFactor),unitOfInv(rec.invId))}: pesa y anota lo real`;
+  { const esp=rindeReceta(S.currentRec)*S.scaleFactor, st=bolsaStd(rec.invId); document.getElementById('mRegNum').value=Math.max(1,Math.floor(esp/st+0.02)); }
   buildBags('mRegBags','mRegNum');
   // Mostrar insumos que se van a descontar (⚠ si no alcanzan)
   const cons=calcConsumo(S.currentRec);
@@ -4425,6 +4521,7 @@ async function confirmReg(){
   const invId=R[rk].invId;
   let _costoLote=0; calcConsumo(rk).forEach(c=>{ _costoLote+=c.need*insFifoPrecio(c.id)/pdiv(c.id); });   // costo FIFO antes de descontar
   if(invId&&S.inv[invId]!==undefined){ S.inv[invId]=(S.inv[invId]||0)+total; if(total>0&&_costoLote>0) addProdLote(invId,total,_costoLote/total); }
+  if(invId) bagsRegistrar('mRegBags',invId,weights,S.users.reg);
   registrarProduccion(rk,total,_costoLote);
   const nota=document.getElementById('mRegNota')?.value?.trim()||'';
   const h=addHist('entrada',R[rk].name,weights,S.users.reg,nota);
