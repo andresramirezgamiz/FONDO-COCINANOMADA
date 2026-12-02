@@ -126,7 +126,7 @@ body{background:var(--bg);color:var(--crema);font-family:var(--sans);font-size:1
 
 /* Etiquetas y campos */
 .lbl{display:block;font-size:12.5px;font-weight:600;color:var(--text2);margin-bottom:7px;letter-spacing:0;text-transform:none}
-select,input[type=text],input[type=number],input[type=date]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font-family:var(--sans);font-size:15px;padding:12px 13px;outline:none;transition:border-color .15s,box-shadow .15s;appearance:none;-webkit-appearance:none}
+select,input[type=text],input[type=email],input[type=number],input[type=date]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r10);color:var(--crema);font-family:var(--sans);font-size:15px;padding:12px 13px;outline:none;transition:border-color .15s,box-shadow .15s;appearance:none;-webkit-appearance:none}
 select:focus,input:focus{border-color:var(--dorado);box-shadow:0 0 0 3px rgba(201,162,75,.14)}
 input::placeholder{color:var(--text3)}
 option{background:#211010}
@@ -271,6 +271,13 @@ option{background:#211010}
 .login-stamp{width:132px;height:132px;margin-bottom:26px;border-radius:24px;animation:stampIn .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes stampIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 .login-q{font-family:var(--serif);font-variation-settings:"opsz" 40,"SOFT" 50;font-size:24px;font-weight:600;color:var(--crema);margin-bottom:22px;letter-spacing:0;text-transform:none}
+.login-otro{min-height:44px;background:transparent;border:0;color:var(--text3);font:500 14px var(--sans);text-decoration:underline;cursor:pointer}
+.soc-row{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
+.soc-row input{min-height:44px;width:100%;min-width:0}
+.soc-row .soc-info{grid-column:1/-1;font-size:12px;color:var(--text3);line-height:1.45;overflow-wrap:anywhere}
+.soc-row.baja input{opacity:.55;text-decoration:line-through}
+.soc-nuevo{display:grid;grid-template-columns:1fr;gap:6px;margin-top:10px}
+.soc-nuevo input{min-height:44px;width:100%;min-width:0}
 .login-btn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r16);padding:18px;font-family:var(--serif);font-variation-settings:"opsz" 24,"SOFT" 50;font-size:22px;font-weight:600;letter-spacing:0;color:var(--crema);cursor:pointer;transition:border-color .15s,background .15s;text-align:center;display:flex;align-items:center;justify-content:center}
 @media(hover:hover){.login-btn:hover{border-color:var(--dorado);background:var(--surface2)}}
 
@@ -818,9 +825,13 @@ span.bol{cursor:default}
   <div class="brand-stamp login-stamp"></div>
   <div class="login-q">¿Quién cocina hoy?</div>
   <div style="display:flex;flex-direction:column;gap:13px;width:100%;max-width:290px">
-    <button class="login-btn" data-socio="Andres" onclick="pickSocio('Andres')">Andres</button>
-    <button class="login-btn" data-socio="Camila" onclick="pickSocio('Camila')">Camila</button>
-    <button class="login-btn" data-socio="Daniel" onclick="pickSocio('Daniel')">Daniel</button>
+    <div id="loginSocios" style="display:flex;flex-direction:column;gap:13px">
+      <button class="login-btn" data-socio="Andres" onclick="pickSocio('Andres')">Andres</button>
+      <button class="login-btn" data-socio="Camila" onclick="pickSocio('Camila')">Camila</button>
+      <button class="login-btn" data-socio="Daniel" onclick="pickSocio('Daniel')">Daniel</button>
+    </div>
+    <button class="login-otro" data-socio="__otro" onclick="pickSocio('__otro')">¿No aparece tu nombre?</button>
+    <input id="loginCorreo" type="email" inputmode="email" autocomplete="username" placeholder="Tu correo de FONDO" style="display:none;padding:14px;font-size:17px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r16);color:var(--crema)">
     <input id="loginCode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="Código de 6 dígitos" oninput="onCodeInput(this)" style="display:none;padding:16px;font-size:22px;letter-spacing:.4em;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r16);color:var(--crema)">
     <div id="loginErr" role="alert" style="min-height:18px;font-size:13px;color:#ff7a7a;text-align:center"></div>
   </div>
@@ -1187,6 +1198,12 @@ span.bol{cursor:default}
     <p style="font-size:11px;color:var(--gris);margin-bottom:14px">Gramos de cada producto que se usan en una baguette. Editable.</p>
     <div id="equivEditor"></div>
     <div class="auto-nota">Se guarda solo al escribir</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-clock"/></svg></span>Socios y acceso</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5">Quién puede entrar a la app. Solo Andres agrega, cambia nombres o da de baja. Dar de baja no borra su historial. Se guarda solo.</p>
+    <div id="sociosEditor"></div>
   </div>
 
   <div class="card">
@@ -2567,6 +2584,7 @@ async function initSB(){
     if(prices.length) prices.forEach(p => S.prices[p.ingrediente] = p.costo_kg);
     seedPrices();
 
+    await cargarSocios();
     // Ledger de movimientos (supabase/011): si existe, primero se suben los pendientes y luego se lee el stock
     try{ const {error:eM}=await sb.from('fondo_movimientos').select('id').limit(1); _ledger=!eM; }catch(e){ _ledger=false; }
     if(_ledger) await subirMovPend();
@@ -3661,6 +3679,13 @@ function addHist(tipo,nombre,weights,user,nota){
 function openM(id){document.getElementById(id).classList.add('on')}
 function closeM(id){document.getElementById(id).classList.remove('on')}
 
+const USER_ROWS=[['uEntrada','entrada'],['uSalida','salida'],['uReg','reg'],['uInsEntrada','insEntrada'],['uCompra','insEntrada'],['uVenta','venta']];
+function renderUserChips(){
+  const nombres=Object.keys(SOCIO_EMAIL);
+  USER_ROWS.forEach(([id,type])=>{ const row=document.getElementById(id); if(!row) return;
+    const sel=(S.users&&S.users[type])||S.activeUser||nombres[0];
+    row.innerHTML=nombres.map(n=>`<div class="chip${n===sel?' on':''}" onclick="selUser(this,'${type}')">${costoEsc(n)}</div>`).join(''); });
+}
 function selUser(el,type){
   const row=el.closest('.user-row');
   row.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
@@ -3994,6 +4019,7 @@ function loginAs(name){
   S.activeUser = name;
   // Setear como usuario por defecto en todos los contextos
   S.users = {entrada:name, salida:name, reg:name, insEntrada:name};
+  _miCorreo = SOCIO_EMAIL[name]||null; renderUserChips();
   // Actualizar chips en todos los modales
   document.querySelectorAll('.chip').forEach(c=>{
     c.classList.toggle('on', c.textContent===name);
@@ -4012,13 +4038,138 @@ function loginAs(name){
 }
 
 // Inicio de sesión: nombre + código de 6 dígitos (Supabase Auth; el código es la contraseña)
-// Los usuarios se crean en Supabase con estos correos internos (no reciben mensajes).
-const SOCIO_EMAIL={Andres:'andres@example.com',Camila:'camila@example.com',Daniel:'daniel@example.com'};
-let _loginSocio=null;
+// Los usuarios se crean en Supabase con correos internos (no reciben mensajes).
+// Fase 2 · parte 5: la lista vive en la tabla fondo_socios (supabase/017). Solo Andres la cambia; Andres siempre es socio.
+// Aquí queda la lista de siempre por si la tabla aún no existe, y una copia en el celular para la pantalla de inicio.
+const SOCIOS_BASE=[{email:'andres@example.com',nombre:'Andres',activo:true,orden:0},{email:'camila@example.com',nombre:'Camila',activo:true,orden:1},{email:'daniel@example.com',nombre:'Daniel',activo:true,orden:2}];
+let SOCIOS=SOCIOS_BASE.map(x=>({...x}));
+const SOCIO_EMAIL={};   // nombre → correo, solo socios activos
+let _loginSocio=null, _miCorreo=null, _sociosNube=null, _sociosEditando=false;
+const SOCIO_NOMBRE_OK=/^[\p{L}\p{N} .\-]{1,30}$/u, SOCIO_CORREO_OK=/^[^\s@'"<>]+@[^\s@'"<>]+\.[^\s@'"<>]+$/;
+function aplicarSocios(lista){
+  const vistos=new Set(), correos=new Set();
+  let L=(Array.isArray(lista)&&lista.length?lista:SOCIOS_BASE).map(x=>({email:String(x.email||'').trim().toLowerCase(),nombre:String(x.nombre||'').trim(),activo:x.activo!==false,orden:+x.orden||0}))
+    .filter(x=>x.email&&SOCIO_NOMBRE_OK.test(x.nombre));
+  const a=SOCIOS_BASE[0];
+  L=L.filter(x=>x.email===a.email||x.nombre!==a.nombre);
+  if(!L.some(x=>x.email===a.email)) L.unshift({...a});
+  L.forEach(x=>{ if(x.email===a.email){ x.nombre=a.nombre; x.activo=true; } });
+  L=L.sort((x,y)=>x.orden-y.orden).filter(x=>{ const k=x.nombre.toLowerCase(); if(vistos.has(k)||correos.has(x.email)) return false; vistos.add(k); correos.add(x.email); return true; });
+  SOCIOS=L;
+  Object.keys(SOCIO_EMAIL).forEach(k=>delete SOCIO_EMAIL[k]);
+  SOCIOS.filter(x=>x.activo).forEach(x=>{ SOCIO_EMAIL[x.nombre]=x.email; });
+  try{ localStorage.setItem('fondo_socios',JSON.stringify(SOCIOS)); }catch(e){}
+  renderLoginSocios(); renderUserChips();
+}
+function nombrePorCorreo(email){ email=String(email||'').trim().toLowerCase(); return Object.keys(SOCIO_EMAIL).find(k=>SOCIO_EMAIL[k]===email)||null; }
+function renderLoginSocios(){
+  const box=document.getElementById('loginSocios'); if(!box) return;
+  box.innerHTML=Object.keys(SOCIO_EMAIL).map(n=>`<button class="login-btn" data-socio="${costoEsc(n)}" onclick="pickSocio('${costoEsc(n)}')">${costoEsc(n)}</button>`).join('');
+  if(_loginSocio&&_loginSocio!=='__otro'&&!SOCIO_EMAIL[_loginSocio]) _loginSocio=null;
+}
+// Lee la lista de la nube (si ya corrió el 017). Si a ti te dieron de baja, cierra tu sesión; si te cambiaron el nombre, lo toma.
+async function cargarSocios(){
+  const sb=getSB(); if(!sb) return;
+  try{
+    const {data,error}=await sb.from('fondo_socios').select('*').order('orden');
+    if(error){ _sociosNube=false; return; }
+    _sociosNube=true;
+    if(Array.isArray(data)&&data.length&&!_sociosEditando){ aplicarSocios(data); revisarMiSocio(); }
+  }catch(e){ _sociosNube=false; }
+  finally{ if(document.getElementById('sociosEditor')&&_modo==='admin') renderSociosEditor(); }
+}
+function revisarMiSocio(){
+  if(!S.activeUser||!_miCorreo) return;
+  const yo=SOCIOS.find(x=>x.email===_miCorreo); if(!yo) return;
+  if(!yo.activo){ showToast('Te dieron de baja como socio. Habla con Andres.'); setTimeout(doLogout,2500); return; }
+  if(yo.nombre!==S.activeUser){
+    const viejo=S.activeUser; S.activeUser=yo.nombre;
+    Object.keys(S.users||{}).forEach(k=>{ if(S.users[k]===viejo) S.users[k]=yo.nombre; });
+    const dtx=document.getElementById('sbDotTxt'); if(dtx) dtx.textContent=yo.nombre;
+    renderUserChips();
+  }
+}
+// ---- Editor en Configuración (solo Andres) ----
+function puedeEditarSocios(){
+  if(S.activeUser!=='Andres'){ showToast('Solo Andres cambia la lista de socios.'); return false; }
+  if(_sociosNube===false){ showToast('Falta correr supabase/017_socios.sql en Supabase.'); return false; }
+  return true;
+}
+async function guardarSocios(filas){
+  if(!filas.length) return;
+  aplicarSocios(SOCIOS); renderSociosEditor();
+  const sb=getSB(); if(!sb){ showToast('Sin conexión: no se guardó. Intenta con señal.'); return; }
+  _sociosEditando=true;
+  try{
+    const {error}=await sb.from('fondo_socios').upsert(filas.map(x=>({email:x.email,nombre:x.nombre,activo:x.activo,orden:x.orden})),{onConflict:'email'});
+    if(error) throw error;
+    showToast('Guardado ✓');
+  }catch(e){ avisoNube('socios',e); _sociosEditando=false; await cargarSocios(); }
+  finally{ _sociosEditando=false; }
+}
+function socioRenombrar(email,v){
+  const x=SOCIOS.find(y=>y.email===email); if(!x) return;
+  if(!puedeEditarSocios()||email===SOCIOS_BASE[0].email) return renderSociosEditor();
+  v=String(v||'').trim().replace(/\s+/g,' ');
+  if(v===x.nombre) return;
+  if(!SOCIO_NOMBRE_OK.test(v)){ showToast('Nombre de 1 a 30 letras o números, sin símbolos.'); return renderSociosEditor(); }
+  if(SOCIOS.some(y=>y!==x&&y.nombre.toLowerCase()===v.toLowerCase())){ showToast('Ya hay un socio con ese nombre.'); return renderSociosEditor(); }
+  x.nombre=v; guardarSocios([x]);
+}
+function socioActivo(email,activo){
+  const x=SOCIOS.find(y=>y.email===email); if(!x||!puedeEditarSocios()) return;
+  if(email===SOCIOS_BASE[0].email) return showToast('Andres siempre está activo.');
+  if(!activo&&!confirm('¿Dar de baja a '+x.nombre+'? Ya no podrá entrar a la app. Su historial se queda.')) return;
+  x.activo=!!activo; guardarSocios([x]);
+}
+function socioSubir(email){
+  if(!puedeEditarSocios()) return;
+  const i=SOCIOS.findIndex(y=>y.email===email); if(i<1) return;
+  [SOCIOS[i-1],SOCIOS[i]]=[SOCIOS[i],SOCIOS[i-1]];
+  SOCIOS.forEach((y,j)=>{ y.orden=j; });
+  guardarSocios(SOCIOS.slice());
+}
+function socioAgregar(){
+  if(!puedeEditarSocios()) return;
+  const nEl=document.getElementById('socNombre'), cEl=document.getElementById('socCorreo');
+  const n=String(nEl&&nEl.value||'').trim().replace(/\s+/g,' '), c=String(cEl&&cEl.value||'').trim().toLowerCase();
+  if(!SOCIO_NOMBRE_OK.test(n)) return showToast('Escribe su nombre (1 a 30 letras o números, sin símbolos).');
+  if(!SOCIO_CORREO_OK.test(c)) return showToast('Escribe un correo válido, por ejemplo nombre@fondo.mx.');
+  const mismo=SOCIOS.find(y=>y.email===c);
+  if(mismo) return showToast(mismo.activo?'Ese correo ya es de '+mismo.nombre+'.':'Ese correo es de '+mismo.nombre+', dado de baja. Tócale "Reactivar".');
+  if(SOCIOS.some(y=>y.nombre.toLowerCase()===n.toLowerCase())) return showToast('Ya hay un socio con ese nombre.');
+  const x={email:c,nombre:n,activo:true,orden:Math.max(0,...SOCIOS.map(y=>y.orden))+1};
+  SOCIOS.push(x); guardarSocios([x]);
+}
+function renderSociosEditor(){
+  const el=document.getElementById('sociosEditor'); if(!el) return;
+  const es=S.activeUser==='Andres'&&_sociosNube!==false, dis=es?'':'disabled', a=SOCIOS_BASE[0].email;
+  el.innerHTML=`${_sociosNube===false?`<div class="nota-alerta" style="font-size:12px;color:#e8b04a;line-height:1.5;margin:6px 0">Para poder cambiar la lista falta correr <b>supabase/017_socios.sql</b> en una pestaña nueva del SQL Editor de Supabase. Mientras, la app usa los socios de siempre.</div>`:''}
+    ${SOCIOS.map((x,i)=>`<div class="soc-row${x.activo?'':' baja'}">
+      <input type="text" value="${costoEsc(x.nombre)}" maxlength="30" aria-label="Nombre de ${costoEsc(x.nombre)}" ${x.email===a?'disabled':dis} onchange="socioRenombrar('${costoEsc(x.email)}',this.value)">
+      <button class="ci-btn" ${dis} ${i?'':'disabled'} aria-label="Subir ${costoEsc(x.nombre)}" onclick="socioSubir('${costoEsc(x.email)}')">↑</button>
+      ${x.email===a?`<button class="ci-btn" disabled>Siempre</button>`:`<button class="ci-btn" ${dis} onclick="socioActivo('${costoEsc(x.email)}',${!x.activo})">${x.activo?'Dar de baja':'Reactivar'}</button>`}
+      <div class="soc-info">${costoEsc(x.email)} · ${x.email===a?'cambia precios, catálogos, recetas y esta lista':x.activo?'opera, registra y cambia horario y modos':'de baja: no puede entrar'}</div>
+    </div>`).join('')}
+    ${es?`<div class="soc-nuevo"><label class="lbl" for="socNombre">Agregar a alguien</label>
+      <input type="text" id="socNombre" maxlength="30" placeholder="Nombre (como aparece al entrar)">
+      <input type="email" id="socCorreo" inputmode="email" placeholder="Correo (no recibe mensajes)">
+      <button class="ci-btn" style="color:#5dba8a" onclick="socioAgregar()">Agregar</button></div>
+    <details class="ci-cat" style="margin-top:10px"><summary>Para que la persona nueva pueda entrar</summary>
+      <ol style="font-size:13px;color:var(--text2);line-height:1.6;padding-left:20px;margin:6px 0">
+        <li>Supabase → Authentication → Users → Add user → Create new user.</li>
+        <li>Correo: el mismo que pusiste aquí. Contraseña: su código de 6 dígitos.</li>
+        <li>Marca "Auto Confirm User" y crea.</li>
+        <li>En su celular: abre la app y toca su nombre. Si no aparece, toca "¿No aparece tu nombre?" y escribe su correo.</li>
+      </ol></details>`:''}`;
+}
+try{ aplicarSocios(JSON.parse(localStorage.getItem('fondo_socios')||'null')); }catch(e){ aplicarSocios(null); }
 function pickSocio(n){
   _loginSocio=n;
   document.querySelectorAll('#loginScreen [data-socio]').forEach(b=>{ b.style.borderColor=b.dataset.socio===n?'var(--dorado)':''; });
-  const c=document.getElementById('loginCode'); c.style.display=''; c.value=''; document.getElementById('loginErr').textContent=''; c.focus();
+  const ce=document.getElementById('loginCorreo'); if(ce) ce.style.display=n==='__otro'?'':'none';
+  const c=document.getElementById('loginCode'); c.style.display=''; c.value=''; document.getElementById('loginErr').textContent='';
+  (n==='__otro'&&ce?ce:c).focus();
 }
 function onCodeInput(el){
   el.value=el.value.replace(/\D/g,'').slice(0,6);
@@ -4027,16 +4178,22 @@ function onCodeInput(el){
 async function doLogin(){
   const err=document.getElementById('loginErr'), c=document.getElementById('loginCode'); err.textContent='';
   if(!_loginSocio){ err.textContent='Elige quién eres.'; return; }
+  const email=_loginSocio==='__otro'?String(document.getElementById('loginCorreo').value||'').trim().toLowerCase():SOCIO_EMAIL[_loginSocio];
+  if(!email||!SOCIO_CORREO_OK.test(email)){ err.textContent='Escribe tu correo de FONDO.'; c.value=''; return; }
   const sb=getSB(); if(!sb){ err.textContent='Sin conexión. Revisa internet e intenta otra vez.'; return; }
   c.disabled=true;
   try{
-    const {data,error}=await sb.auth.signInWithPassword({email:SOCIO_EMAIL[_loginSocio],password:c.value});
+    const {data,error}=await sb.auth.signInWithPassword({email,password:c.value});
     if(error||!data||!data.user){
       const k=(error&&(error.code||error.message)||'').toString().toLowerCase();
       err.textContent=/confirm/.test(k)?'Usuario sin confirmar en Supabase (falta "Auto Confirm").':(/invalid|credential/.test(k)||!error?'Código incorrecto, o el usuario no existe con ese correo.':'No se pudo entrar: '+(error.message||k));
       c.value=''; return;
     }
-    c.value=''; loginAs(_loginSocio);
+    c.value='';
+    await cargarSocios();
+    const n=nombrePorCorreo(data.user.email||email);
+    if(!n){ try{ await sb.auth.signOut(); }catch(e){} err.textContent='Ese correo no está activo como socio. Habla con Andres.'; return; }
+    loginAs(n);
   }catch(e){ err.textContent='No se pudo iniciar sesión. Intenta otra vez.'; }
   finally{ c.disabled=false; if(c.style.display!=='none'&&!c.value) c.focus(); }
 }
@@ -4070,7 +4227,8 @@ async function tryRestoreSession(){
     const sb=getSB(); if(!sb) return;
     const {data}=await sb.auth.getSession();
     const u=data&&data.session&&data.session.user; if(!u) return;
-    const n=Object.keys(SOCIO_EMAIL).find(k=>SOCIO_EMAIL[k]===(u.email||'').toLowerCase());
+    let n=nombrePorCorreo(u.email);
+    if(!n){ await cargarSocios(); n=nombrePorCorreo(u.email); }
     if(n) loginAs(n);
   }catch(e){}
 }
@@ -5403,6 +5561,7 @@ function insOculto(id){ return _soloInactivas().ins.has(id); }
 // ----- Configuración por categorías: tocas una y se abre; las demás se cierran -----
 const CFG_CATS=[
   ['Operación',['Horario, días y modos']],
+  ['Socios',['Socios y acceso']],
   ['Catálogos',['Insumos y proveedores','Menú: baguettes y armado']],
   ['Baguettes y recetas',['Baguettes activas','Recetas y productos preparados','Gramajes por Baguette','Equivalencias','Papas a la francesa']],
   ['Precios y costos',['Precios y proveedores','Finanzas y alertas']],
@@ -7709,7 +7868,7 @@ function renderOperEditor(){
 }
 function renderConfigEditors(){
   armarConfigCategorias();
-  renderOperEditor(); renderCatInsEditor(); renderMenuEditor(); renderRecetasEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
+  renderOperEditor(); renderSociosEditor(); renderCatInsEditor(); renderMenuEditor(); renderRecetasEditor(); renderBagActiveEditor(); renderPapasEditor(); renderPriceBookEditor(); renderFinEditor();
   const lv=S.levels;
   document.getElementById('cfgCritico').value=lv.critico;
   document.getElementById('cfgBajo').value=lv.bajo;
