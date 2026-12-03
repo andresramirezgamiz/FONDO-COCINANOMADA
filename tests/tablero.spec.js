@@ -51,8 +51,15 @@ test.describe('Tablero de ventas', () => {
     expect(errores).toEqual([]);
   });
 
-  test('Didi aparece en el importador', async ({ page }) => {
+  test('Didi ya no está: ni en el importador, ni en los canales, ni en la lista guardada', async ({ page }) => {
     await abrir(page);
-    expect(await page.evaluate(() => IMPORT_DEF.didi.plat + '|' + Object.keys(IMPORT_DEF).join(','))).toBe('didi|uber,rappi,didi');
+    const r = await page.evaluate(() => {
+      const antes = { importa: Object.keys(IMPORT_DEF).join(','), canales: getPlatforms().map(p => p.k).join(',') };
+      S.platforms = [{ k: 'base', n: 'Directo', comm: 0, fixed: true }, { k: 'rappi', n: 'Rappi', comm: 0.3 }, { k: 'didi', n: 'Didi Food', comm: 0.3 }];
+      S.commissions = { base: 0, rappi: 0.3, didi: 0.3 };
+      saveS(); loadS();
+      return { ...antes, guardado: S.platforms.map(p => p.k).join(','), comision: 'didi' in S.commissions, papas: document.body.innerHTML.includes('Papas Fondo (Didi)') };
+    });
+    expect(r).toEqual({ importa: 'uber,rappi', canales: 'base,rappi,uber', guardado: 'base,rappi', comision: false, papas: false });
   });
 });

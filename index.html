@@ -232,6 +232,18 @@ option{background:#211010}
 .tip-card strong{color:var(--dorado-light);font-size:12.5px;display:block;margin-bottom:4px;letter-spacing:0;text-transform:none}
 .checkpoint-card{background:rgba(47,114,87,.09);border-left:3px solid var(--verde-light);border-radius:0 var(--r10) var(--r10) 0;padding:12px 14px;margin-top:14px;font-size:13.5px;line-height:1.6;color:var(--text2)}
 .checkpoint-card strong{color:var(--verde-light);font-size:12.5px;display:block;margin-bottom:4px;letter-spacing:0;text-transform:none}
+.guias{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.guia-c{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r10);padding:10px 12px;display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+.guia-c .g-n{font-weight:600;color:var(--crema);font-size:14px;line-height:1.3}
+.guia-c .g-s{font-size:12px;color:var(--text2);margin-top:2px}
+.guia-c .g-t{color:var(--dorado-light);font-weight:700}
+.guia-c .g-t.fin{color:#ff7a7a}
+.guia-c button{min-height:44px}
+.guia-tit{font-size:12px;font-weight:600;color:var(--dorado);margin-bottom:2px}
+.g-otras{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.g-otra{min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font:600 12.5px var(--sans);cursor:pointer}
+.g-mini{font-size:12.5px;color:var(--dorado-light);margin-top:6px;font-weight:600}
+.g-pausa{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border);background:transparent;color:var(--crema);font:600 13px var(--sans);cursor:pointer;white-space:nowrap}
 .timer-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r16);padding:18px;margin-top:14px;text-align:center}
 .timer-lbl{font-size:12.5px;color:var(--text2);margin-bottom:8px;letter-spacing:0;text-transform:none}
 .timer-display{font-family:var(--serif);font-variation-settings:"opsz" 96;font-size:54px;font-weight:400;color:var(--crema);letter-spacing:.02em;line-height:1;margin-bottom:12px;font-variant-numeric:tabular-nums}
@@ -974,6 +986,7 @@ span.bol{cursor:default}
   <div class="card">
     <div class="card-title"><span class="icon"><svg class="ic"><use href="#i-book"/></svg></span>Recetario</div>
     <input type="hidden" id="recSel" value="">
+    <div id="guiasEnCurso"></div>
     <div id="recMenu"></div>
     <div id="scalerBody" style="display:none">
       <div class="divider"></div>
@@ -1410,11 +1423,10 @@ span.bol{cursor:default}
 <!-- MODAL RECETA EN CURSO -->
 <div class="overlay" id="mResume">
 <div class="modal" style="max-width:460px">
-  <div class="modal-title">Tienes una receta en curso <button class="modal-close" onclick="discardGuide()">✕</button></div>
+  <div class="modal-title"><span id="mResumeTit">Recetas en curso</span> <button class="modal-close" onclick="closeM('mResume')">✕</button></div>
   <div id="mResumeBody"></div>
-  <div class="btn-row" style="margin-top:18px">
-    <button class="btn btn-rojo" onclick="resumeGuide()">Continuar donde iba</button>
-    <button class="btn btn-ghost" onclick="discardGuide()">Empezar de cero</button>
+  <div class="btn-row" style="margin-top:14px" id="mResumeFoot">
+    <button class="btn btn-ghost" onclick="closeM('mResume')">Más tarde</button>
   </div>
 </div>
 </div>
@@ -1473,7 +1485,7 @@ span.bol{cursor:default}
 <div class="overlay" id="mImport">
 <div class="modal">
   <div class="modal-title">Importar ventas <button class="modal-close" onclick="closeM('mImport')">✕</button></div>
-  <p style="font-size:12.5px;color:var(--text2);line-height:1.5;margin-bottom:10px">Sube el reporte (CSV o Excel) de Uber Eats, Rappi o DiDi Food. Revisa la vista previa y confirma. Solo se guardan producto, cantidad, fecha, folio, total y comisión: nunca nombre, teléfono ni dirección del cliente. Subir el mismo archivo dos veces no duplica ventas.</p>
+  <p style="font-size:12.5px;color:var(--text2);line-height:1.5;margin-bottom:10px">Sube el reporte (CSV o Excel) de Uber Eats o Rappi. Revisa la vista previa y confirma. Solo se guardan producto, cantidad, fecha, folio, total y comisión: nunca nombre, teléfono ni dirección del cliente. Subir el mismo archivo dos veces no duplica ventas.</p>
   <input type="file" id="importFile" accept=".csv,.xlsx,.xls,text/csv" onchange="importLeerArchivo(this)">
   <div id="importPreview" style="margin-top:12px"></div>
   <div class="btn-row">
@@ -1529,10 +1541,13 @@ span.bol{cursor:default}
   <div class="guide-hdr">
     <div class="guide-title-row">
       <div class="guide-recipe-name" id="gTitle"></div>
-      <button class="guide-close" onclick="closeGuide()">✕</button>
+      <button class="g-pausa" onclick="pausarGuia()" aria-label="Guardar y hacer otra receta">⏸ Hacer otra</button>
+      <button class="guide-close" onclick="closeGuide()" aria-label="Cerrar (se guarda en qué paso vas)">✕</button>
     </div>
     <div class="guide-progress-bar"><div class="guide-progress-fill" id="gProgress"></div></div>
     <div class="guide-step-counter" id="gCounter"></div>
+    <div class="g-mini" id="gTimerMini" style="display:none"></div>
+    <div class="g-otras" id="gOtras"></div>
   </div>
   <div class="guide-body">
     <div class="guide-body-inner" id="gBody"></div>
@@ -1790,7 +1805,7 @@ function bagIsActive(k){const a=S.bagActive||{}; return a[k]!==undefined?!!a[k]:
 function activeBagKeys(){return BAG_ORDER.filter(bagIsActive);}
 // congG → fritoG: rendimiento de la papa (650 g congeladas dan 470 g fritas). Los gramos de porción son de papa FRITA.
 // salG: sal por cada 100 g de papa frita (el rub es solo sal). rubG: perejil, solo en las papas parmesano y perejil.
-const DEFAULT_PAPAS_CFG={gramos:100,rubG:1,salG:1,trufaMl:15,ppG:120,ppPapasG:200,litros:3.5,kgCambio:10,precioBase:55,precioPP:95,precioPP_rappi:115,precioPP_uber:115,precioPP_didi:115,precioTrufa:70,parmG:15,precioParm:65,precioParmTrufa:80,...PAPAS_REND_DEF};
+const DEFAULT_PAPAS_CFG={gramos:100,rubG:1,salG:1,trufaMl:15,ppG:120,ppPapasG:200,litros:3.5,kgCambio:10,precioBase:55,precioPP:95,precioPP_rappi:115,precioPP_uber:115,precioTrufa:70,parmG:15,precioParm:65,precioParmTrufa:80,...PAPAS_REND_DEF};
 // Gramos de papa congelada que se necesitan para g gramos de papa frita
 function papasCongeladas(g){ const c=papasCfg(); return (c.congG>0&&c.fritoG>0)?g*c.congG/c.fritoG:g; }
 // Papas con pulled pork: precio por canal (si un canal no tiene precio propio, usa el de Directo)
@@ -1935,9 +1950,15 @@ const DEFAULT_PLATFORMS = [
   {k:'base',n:'Directo',comm:0,color:'#c9a24b',fixed:true},
   {k:'rappi',n:'Rappi',comm:0.30,color:'#ff441f'},
   {k:'uber',n:'Uber Eats',comm:0.25,color:'#06c167'},
-  {k:'didi',n:'Didi Food',comm:0.30,color:'#ff8a00'},
 ];
 // Plataformas activas (editables en Configuración). PLATFORMS queda como alias dinámico.
+// Didi ya no se usa (dic 2026): se quita de la lista guardada. Solo Andres sube el cambio a la nube.
+function quitarDidi(){
+  if(!Array.isArray(S.platforms)||!S.platforms.some(p=>p&&p.k==='didi')) return false;
+  S.platforms=S.platforms.filter(p=>p&&p.k!=='didi');
+  if(S.commissions&&'didi' in S.commissions){ S.commissions={...S.commissions}; delete S.commissions.didi; }
+  return true;
+}
 function getPlatforms(){ return (S.platforms&&S.platforms.length)?S.platforms:DEFAULT_PLATFORMS; }
 const PLATFORMS = new Proxy([], { get(_,prop){ const arr=getPlatforms(); const v=arr[prop]; return typeof v==='function'?v.bind(arr):v; }, has(_,p){return p in getPlatforms()} });
 // Precios de venta por baguette y plataforma (MXN) — editables en Config
@@ -1947,7 +1968,7 @@ const DEFAULT_SALE_PRICES = {
 };
 const PAPAS_PRICE = {base:55, extraSalsa:15};
 // Comisiones por plataforma (fracción) — editables en Config
-const DEFAULT_COMMISSIONS = {base:0, rappi:0.30, uber:0.25, didi:0.30, pickup:0.10};
+const DEFAULT_COMMISSIONS = {base:0, rappi:0.30, uber:0.25, pickup:0.10};
 // Empaques — precio por PIEZA; porBag = piezas por baguette; porPapas = piezas por orden de papas
 const DEFAULT_EMPAQUES = [
   {id:'caja_baguette',n:'Caja de Baguette',precio:7,porBag:1,porPapas:0},
@@ -2112,7 +2133,8 @@ async function initSB(){
         if(r.key==='bolsas'&&r.value){ S.bolsas=r.value; try{ localStorage.setItem('fondo_bolsas',JSON.stringify(r.value)); }catch(e){} }
         if(r.key==='cotCfg'&&r.value){ S.cotCfg=r.value; try{ localStorage.setItem('fondo_cotcfg',JSON.stringify(r.value)); }catch(e){} }
         // Ajustes de costos compartidos: la nube manda (los define Andres)
-        if(COSTO_CFG_KEYS.includes(r.key)&&(!['platforms','empaques'].includes(r.key)||Array.isArray(r.value))){ S[r.key]=r.value; _cfgNube.add(r.key); }
+        if(COSTO_CFG_KEYS.includes(r.key)&&(!['platforms','empaques'].includes(r.key)||Array.isArray(r.value))){ S[r.key]=r.value; _cfgNube.add(r.key);
+          if(r.key==='platforms'&&quitarDidi()&&S.activeUser==='Andres'){ saveS(); setTimeout(()=>{ subirCfgCosto('platforms'); subirCfgCosto('commissions'); },0); } }
         if(r.key==='fin'){ _cloudFinVer=r.value.ver||0; const {ver,...rest}=r.value; S.fin={...(S.fin||{}),...rest}; } });
       if(migrarPPMayoNegra()){ _asCache=null; _oiCache=null; subirCfgCosto('bagGramajes'); }   // la nube aún trae mayo trufa/chipotle
     }catch(e){}
@@ -2233,7 +2255,7 @@ function loadS(){
     S.insLotes=p.insLotes||{};
     S.prodLotes=p.prodLotes||{};
     S.compras=p.compras||[];
-    S.platforms=p.platforms||null;
+    S.platforms=p.platforms||null; quitarDidi();
     S.insPres=p.insPres||{};
     S.migU=p.migU||0;
     S.bagActive=p.bagActive||null;
@@ -2495,6 +2517,7 @@ function renderRecMenu(){
   activeBagKeys().forEach(k=>{ html+=group(k,BAG_NAMES[k],bagSigil(k,30),bagRecipes(k)); });
   html+=group('papas','Papas a la francesa',papasSigil(30),PAPAS_RECIPES,false,REC_LABEL_PAPAS);
   el.innerHTML=html;
+  renderGuiasStrip();
 }
 
 function loadRecipe(){
@@ -2567,84 +2590,142 @@ function updateOutputs(){
 // ================================================================
 // GUIDE
 // ================================================================
-function startGuide(){
-  if(!S.currentRec)return;
-  stopTimer();
-  S.guide.recKey=S.currentRec;
-  S.guide.step=0;
-  S.guide.scaledIng=R[S.currentRec].ing.map(i=>({...i,scaled:Math.round(i.a*S.scaleFactor*10)/10}));
-  document.getElementById('gTitle').textContent=R[S.currentRec].name;
-  document.getElementById('guideOverlay').classList.add('on');
-  renderStep();
-  saveGuideProgress();
-}
 
-// Retomar una receta que quedó a medias
+// Recetas en curso: puedes dejar una a la mitad y empezar otra. Cada una guarda su paso, sus cantidades
+// escaladas y su cronómetro (que sigue corriendo aunque estés en otra receta). Se guardan en el celular 24 h.
+const GUIA_VIDA=24*60*60*1000;
+let _guiasTick=null;
+function guiasKey(){ return 'fondo_guias_'+(S.activeUser||'x'); }
+function guiasLeer(){
+  let m={}; try{ m=JSON.parse(localStorage.getItem(guiasKey())||'{}')||{}; }catch(e){ m={}; }
+  try{ const vk='fondo_guide_'+(S.activeUser||'x'), v=localStorage.getItem(vk);   // la de antes (solo cabía una)
+    if(v){ const p=JSON.parse(v); if(p&&p.recKey&&!m[p.recKey]) m[p.recKey]=p; localStorage.removeItem(vk); guiasGuardar(m); } }catch(e){}
+  const ahora=Date.now();
+  Object.keys(m).forEach(k=>{ const p=m[k]; if(!p||!R[k]||(ahora-(p.ts||0)>GUIA_VIDA&&!(p.timer&&p.timer.endTs))) delete m[k]; });
+  return m;
+}
+function guiasGuardar(m){ try{ localStorage.setItem(guiasKey(),JSON.stringify(m)); }catch(e){} }
+function guiasEnCurso(){ return Object.values(guiasLeer()).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
+function getGuideProgress(rk){ const m=guiasLeer(); return rk?(m[rk]||null):(guiasEnCurso()[0]||null); }
 function saveGuideProgress(){
-  if(!S.guide.recKey) return;
-  try{
-    localStorage.setItem('fondo_guide_'+(S.activeUser||'x'), JSON.stringify({
-      recKey:S.guide.recKey, step:S.guide.step, scaledIng:S.guide.scaledIng,
-      scaleFactor:S.scaleFactor, currentRec:S.currentRec, ts:Date.now()
-    }));
-  }catch(e){}
+  if(!S.guide.recKey||!R[S.guide.recKey]) return;
+  const m=guiasLeer();
+  m[S.guide.recKey]={recKey:S.guide.recKey,step:S.guide.step,scaledIng:S.guide.scaledIng,scaleFactor:S.guide.scaleFactor||S.scaleFactor||1,currentRec:S.guide.recKey,timer:S.guide.timer||null,ts:Date.now()};
+  guiasGuardar(m);
 }
-function clearGuideProgress(){
-  try{ localStorage.removeItem('fondo_guide_'+(S.activeUser||'x')); }catch(e){}
+function clearGuideProgress(rk){
+  rk=rk||S.guide.recKey; if(!rk) return;
+  const m=guiasLeer(); delete m[rk]; guiasGuardar(m);
+  if(S.guide.recKey===rk) S.guide.timer=null;
+  renderGuiasStrip();
 }
-function getGuideProgress(){
-  try{
-    const d=localStorage.getItem('fondo_guide_'+(S.activeUser||'x'));
-    if(!d) return null;
-    const p=JSON.parse(d);
-    if(!p.recKey || !R[p.recKey]) return null;
-    // Caduca a las 24 horas
-    if(Date.now()-(p.ts||0) > 24*60*60*1000){ clearGuideProgress(); return null; }
-    return p;
-  }catch(e){ return null; }
+function abrirGuiaOverlay(){
+  document.getElementById('gTitle').textContent=R[S.guide.recKey].name;
+  document.getElementById('guideOverlay').classList.add('on');
+  renderStep(); asegurarTickGuias();
 }
-function resumeGuide(){
-  const p=getGuideProgress(); if(!p) return;
+// Empezar la receta que está en el Recetario. Si ya estaba en curso, pregunta si continuar o empezar de cero.
+function startGuide(deCero){
+  if(!S.currentRec||!R[S.currentRec]) return;
+  if(S.guide.recKey&&S.guide.recKey!==S.currentRec&&document.getElementById('guideOverlay').classList.contains('on')) saveGuideProgress();
+  if(!deCero&&getGuideProgress(S.currentRec)){ mostrarGuias(S.currentRec); return; }
+  if(deCero) clearGuideProgress(S.currentRec);
+  S.guide.recKey=S.currentRec; S.guide.step=0; S.guide.timer=null; S.guide.scaleFactor=S.scaleFactor||1;
+  S.guide.scaledIng=R[S.currentRec].ing.map(i=>({...i,scaled:Math.round(i.a*S.guide.scaleFactor*10)/10}));
+  abrirGuiaOverlay();
+}
+// Continuar una receta en curso (la más reciente si no se dice cuál)
+function resumeGuide(rk){
+  const p=getGuideProgress(rk); if(!p) return;
   closeM('mResume');
-  S.currentRec=p.currentRec||p.recKey;
-  S.scaleFactor=p.scaleFactor||1;
-  S.guide.recKey=p.recKey;
-  S.guide.step=p.step||0;
+  if(S.guide.recKey&&S.guide.recKey!==p.recKey&&document.getElementById('guideOverlay').classList.contains('on')) saveGuideProgress();
+  S.currentRec=p.recKey; S.scaleFactor=p.scaleFactor||1;
+  S.guide.recKey=p.recKey; S.guide.step=Math.min(p.step||0,R[p.recKey].steps.length-1); S.guide.scaleFactor=S.scaleFactor; S.guide.timer=p.timer||null;
   // Si la receta cambió de ingredientes desde que se guardó, se recalcula con el escalado guardado
   S.guide.scaledIng=(p.scaledIng&&p.scaledIng.length===R[p.recKey].ing.length)?p.scaledIng:R[p.recKey].ing.map(i=>({...i,scaled:Math.round(i.a*S.scaleFactor*10)/10}));
-  document.getElementById('gTitle').textContent=R[p.recKey].name;
-  document.getElementById('guideOverlay').classList.add('on');
-  renderStep();
+  abrirGuiaOverlay();
 }
-function discardGuide(){
-  clearGuideProgress();
-  closeM('mResume');
+function discardGuide(rk){
+  const p=getGuideProgress(rk); if(!p) return;
+  if(!confirm('¿Descartar "'+R[p.recKey].name+'"? Se pierde en qué paso ibas.')) return;
+  clearGuideProgress(p.recKey);
+  if(document.getElementById('mResume').classList.contains('on')){ if(guiasEnCurso().length) mostrarGuias(); else closeM('mResume'); }
   showToast('Receta descartada');
 }
-// Avisar si quedó una receta a medias
-function checkGuideProgress(){
-  const p=getGuideProgress(); if(!p) return;
-  const rec=R[p.recKey]; if(!rec) return;
-  const total=rec.steps.length;
-  const paso=(p.step||0)+1;
-  const pct=Math.round(paso/total*100);
-  const cuando=new Date(p.ts).toLocaleString('es-MX',{weekday:'long',hour:'2-digit',minute:'2-digit'});
-  document.getElementById('mResumeBody').innerHTML=`
-    <div style="text-align:center;padding:6px 0 14px">
-      <div style="font-family:var(--serif);font-size:26px;font-weight:600;color:var(--crema);line-height:1.15">${rec.name}</div>
-      <div style="font-size:13px;color:var(--text2);margin-top:6px">Te quedaste en el paso ${paso} de ${total} · ${cuando}</div>
-    </div>
-    <div style="height:6px;background:rgba(236,231,214,.1);border-radius:3px;overflow:hidden;margin-bottom:6px">
-      <div style="height:100%;width:${pct}%;background:var(--dorado);border-radius:3px"></div>
-    </div>
-    <div style="font-size:12px;color:var(--text3);text-align:right">${pct}% completado</div>`;
+function closeGuide(){
+  saveGuideProgress();
+  document.getElementById('guideOverlay').classList.remove('on');
+  renderGuiasStrip();
+}
+// "Hacer otra": guarda dónde vas y te lleva al Recetario para empezar otra; esta sigue en "Recetas en curso"
+function pausarGuia(){
+  const n=S.guide.recKey&&R[S.guide.recKey]?R[S.guide.recKey].name:'';
+  closeGuide();
+  if(typeof openTab==='function') openTab('esc');
+  showToast('Guardada en el paso '+((S.guide.step||0)+1)+'. Ya puedes empezar otra.');
+  setTimeout(()=>document.getElementById('guiasEnCurso')?.scrollIntoView({behavior:'smooth',block:'center'}),80);
+  return n;
+}
+function cambiarGuia(rk){ saveGuideProgress(); resumeGuide(rk); }
+// Al entrar: si quedó alguna receta a medias, las muestra
+function checkGuideProgress(){ asegurarTickGuias(); if(guiasEnCurso().length) mostrarGuias(); }
+function restoTimer(t){ if(!t) return 0; return t.endTs?Math.max(0,Math.ceil((t.endTs-Date.now())/1000)):(t.rest||0); }
+function timerTxt(p){
+  const t=p&&p.timer; if(!t) return '';
+  if(t.done) return '⏰ ¡Tiempo! (paso '+(t.step+1)+')';
+  if(t.endTs) return '⏱ '+fmtTime(restoTimer(t))+' (paso '+(t.step+1)+')';
+  if(t.rest>0) return '⏸ '+fmtTime(t.rest)+' (paso '+(t.step+1)+')';
+  return '';
+}
+function guiaCard(p,conBotones){
+  const r=R[p.recKey], tot=r.steps.length, paso=Math.min((p.step||0)+1,tot), tt=timerTxt(p);
+  return `<div class="guia-c"><div><div class="g-n">${costoEsc(r.name)}</div><div class="g-s">Paso ${paso} de ${tot}${(p.scaleFactor||1)!==1?' · '+(+p.scaleFactor).toFixed(2)+'x':''}${tt?` · <span class="g-t${p.timer&&p.timer.done?' fin':''}" data-guia-t="${p.recKey}">${tt}</span>`:''}</div></div>
+    <button class="btn btn-rojo btn-sm" style="width:auto;margin:0" onclick="resumeGuide('${p.recKey}')">Continuar</button>
+    <button class="btn btn-ghost btn-sm" style="width:auto;margin:0" aria-label="Descartar ${costoEsc(r.name)}" onclick="discardGuide('${p.recKey}')">✕</button></div>`;
+}
+function renderGuiasStrip(){
+  const el=document.getElementById('guiasEnCurso'); if(!el) return;
+  const L=guiasEnCurso();
+  el.innerHTML=L.length?`<div class="guias"><div class="guia-tit">Recetas en curso (${L.length})</div>${L.map(p=>guiaCard(p)).join('')}</div>`:'';
+}
+// Ventana con las recetas en curso. Con rk: esa receta ya estaba empezada (continuar o empezar de cero).
+function mostrarGuias(rk){
+  const L=rk?[getGuideProgress(rk)].filter(Boolean):guiasEnCurso(); if(!L.length) return;
+  document.getElementById('mResumeTit').textContent=rk?'Ya habías empezado esta receta':(L.length>1?'Tienes '+L.length+' recetas en curso':'Tienes una receta en curso');
+  document.getElementById('mResumeBody').innerHTML=`<div class="guias" style="margin:4px 0 0">${L.map(p=>guiaCard(p)).join('')}</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:8px;line-height:1.5">Los cronómetros siguen corriendo aunque estés en otra receta y suenan al terminar.</div>`;
+  document.getElementById('mResumeFoot').innerHTML=rk?`<button class="btn btn-ghost" onclick="closeM('mResume');startGuide(true)">Empezar de cero</button>`:`<button class="btn btn-ghost" onclick="closeM('mResume')">Más tarde</button>`;
   openM('mResume');
 }
-
-function closeGuide(){
-  document.getElementById('guideOverlay').classList.remove('on');
-  stopTimer();
-  saveGuideProgress();
+// Un solo reloj para todos los cronómetros: actualiza lo que se ve y suena cuando alguno termina
+function asegurarTickGuias(){ if(!_guiasTick&&guiasEnCurso().some(p=>p.timer&&p.timer.endTs)) _guiasTick=setInterval(tickGuias,1000); }
+function tickGuias(){
+  const m=guiasLeer(), ahora=Date.now(); let cambio=false, corriendo=false;
+  Object.values(m).forEach(p=>{ const t=p.timer; if(!t||!t.endTs) return;
+    if(t.endTs<=ahora){ t.endTs=null; t.rest=0; t.done=true; cambio=true; beep(); showToast('⏰ ¡Tiempo! '+R[p.recKey].name+' · paso '+(t.step+1)); }
+    else corriendo=true; });
+  if(cambio){ guiasGuardar(m); if(S.guide.recKey&&m[S.guide.recKey]) S.guide.timer=m[S.guide.recKey].timer; renderGuiasStrip(); }
+  pintarTimers(m);
+  if(!corriendo){ clearInterval(_guiasTick); _guiasTick=null; }
+}
+function pintarTimers(m){
+  m=m||guiasLeer();
+  const on=document.getElementById('guideOverlay').classList.contains('on'), t=S.guide.timer, rec=R[S.guide.recKey];
+  if(on&&rec){
+    const step=rec.steps[S.guide.step], d=document.getElementById('timerDisp');
+    if(d&&step&&step.timer){
+      const mio=t&&t.step===S.guide.step, rest=mio?restoTimer(t):step.timer*60, corre=!!(mio&&t.endTs);
+      d.textContent=fmtTime(mio&&t.done?0:rest); d.classList.toggle('running',corre); d.classList.toggle('done',!!(mio&&t.done));
+      const a=document.getElementById('tBtnStart'), b=document.getElementById('tBtnPause');
+      if(a) a.style.display=corre?'none':'inline-block'; if(b) b.style.display=corre?'inline-block':'none';
+    }
+    const mini=document.getElementById('gTimerMini');
+    if(mini){ const ver=t&&t.step!==S.guide.step&&(t.endTs||t.done||t.rest>0); mini.style.display=ver?'':'none'; if(ver) mini.textContent=timerTxt({timer:t}); }
+    const otras=document.getElementById('gOtras');
+    if(otras){ const L=Object.values(m).filter(p=>p.recKey!==S.guide.recKey).sort((a,b)=>(b.ts||0)-(a.ts||0));
+      otras.innerHTML=L.map(p=>`<button class="g-otra" onclick="cambiarGuia('${p.recKey}')">${costoEsc(R[p.recKey].name)} · ${Math.min((p.step||0)+1,R[p.recKey].steps.length)}/${R[p.recKey].steps.length}${timerTxt(p)?' · '+timerTxt(p).replace(/ \(paso \d+\)/,''):''}</button>`).join(''); }
+  }
+  document.querySelectorAll('[data-guia-t]').forEach(e=>{ const p=m[e.dataset.guiaT]; if(p) e.textContent=timerTxt(p); });
 }
 
 function renderStep(){
@@ -2677,6 +2758,7 @@ function renderStep(){
     timerHtml=`<div class="timer-card">
       <div class="timer-lbl">Cronómetro — ${fmtMinLbl(step.timer)}</div>
       <div class="timer-display" id="timerDisp">${fmtTime(step.timer*60)}</div>
+      ${S.guide.timer&&S.guide.timer.step!==si&&S.guide.timer.endTs?'<div style="font-size:12px;color:var(--text3);margin:-4px 0 8px">Al iniciar éste se cambia el del paso '+(S.guide.timer.step+1)+'.</div>':''}
       <div class="timer-btns">
         <button class="t-btn t-btn-start" id="tBtnStart" onclick="startTimer(${step.timer*60})">▶ Iniciar</button>
         <button class="t-btn t-btn-pause" id="tBtnPause" onclick="pauseTimer()" style="display:none">⏸ Pausar</button>
@@ -2701,9 +2783,9 @@ function renderStep(){
     <div class="step-text">${txt}</div>
     ${timerHtml}${ckHtml}${tipHtml}
   `;
-  stopTimer();
   S.guide.step=si;
   saveGuideProgress();
+  pintarTimers();
 }
 
 function goNext(){
@@ -2713,7 +2795,8 @@ function goNext(){
     document.getElementById('gBody').scrollTop=0;
   } else {
     closeGuide();
-    if(R[S.guide.recKey].noInv){ clearGuideProgress(); showToast('✓ Receta terminada'); }
+    S.currentRec=S.guide.recKey; S.scaleFactor=S.guide.scaleFactor||S.scaleFactor||1;
+    if(R[S.guide.recKey].noInv){ clearGuideProgress(S.guide.recKey); showToast('✓ Receta terminada'); }
     else openRegModal();
   }
 }
@@ -2737,46 +2820,21 @@ function fmtTime(secs){
 }
 
 function startTimer(totalSecs){
-  stopTimer();
-  if(S.timer.remaining===0||S.timer.remaining===totalSecs)S.timer.remaining=totalSecs;
-  S.timer.totalSecs=totalSecs;
-  S.timer.running=true;
-  document.getElementById('tBtnStart').style.display='none';
-  document.getElementById('tBtnPause').style.display='inline-block';
-  const disp=document.getElementById('timerDisp');
-  disp.classList.add('running');disp.classList.remove('done');
-  S.timer.interval=setInterval(()=>{
-    S.timer.remaining--;
-    if(document.getElementById('timerDisp'))
-      document.getElementById('timerDisp').textContent=fmtTime(S.timer.remaining);
-    if(S.timer.remaining<=0){
-      stopTimer();
-      const d=document.getElementById('timerDisp');
-      if(d){d.textContent='00:00';d.classList.remove('running');d.classList.add('done')}
-      beep();
-      showToast('⏰ ¡Tiempo! Revisa el resultado.');
-    }
-  },1000);
+  const t=S.guide.timer, mio=t&&t.step===S.guide.step&&!t.done&&t.rest>0;
+  S.guide.timer={step:S.guide.step,total:totalSecs,endTs:Date.now()+(mio?t.rest:totalSecs)*1000,rest:null,done:false};
+  saveGuideProgress(); asegurarTickGuias(); pintarTimers();
 }
-
 function pauseTimer(){
-  clearInterval(S.timer.interval);S.timer.running=false;
-  document.getElementById('tBtnStart').style.display='inline-block';
-  document.getElementById('tBtnPause').style.display='none';
+  const t=S.guide.timer; if(!t||!t.endTs) return;
+  S.guide.timer={...t,rest:restoTimer(t),endTs:null};
+  saveGuideProgress(); pintarTimers();
 }
-
 function resetTimer(totalSecs){
-  stopTimer();S.timer.remaining=totalSecs;
-  const d=document.getElementById('timerDisp');
-  if(d){d.textContent=fmtTime(totalSecs);d.classList.remove('running','done')}
-  document.getElementById('tBtnStart').style.display='inline-block';
-  document.getElementById('tBtnPause').style.display='none';
+  if(S.guide.timer&&S.guide.timer.step===S.guide.step) S.guide.timer=null;
+  saveGuideProgress(); pintarTimers();
 }
-
-function stopTimer(){
-  clearInterval(S.timer.interval);S.timer.running=false;S.timer.remaining=0;
-}
-
+// Quita el cronómetro de la receta abierta (se usa al descartar)
+function stopTimer(){ if(S.guide) S.guide.timer=null; }
 function beep(){
   try{
     const ctx=new(window.AudioContext||window.webkitAudioContext)();
@@ -3212,7 +3270,7 @@ function bolsasHtml(prod){
     ${aviso}</div>`;
 }
 // Producto que se está capturando en cada ventana
-function bagsProd(containerId){ if(containerId==='mEntBags') return document.getElementById('mEntProd')?.value||''; const rk=S.guide.recKey||S.currentRec; return (rk&&R[rk]&&R[rk].invId)||''; }
+function bagsProd(containerId){ if(containerId==='mEntBags') return document.getElementById('mEntProd')?.value||''; const rk=_regRec||S.guide.recKey||S.currentRec; return (rk&&R[rk]&&R[rk].invId)||''; }
 function buildBags(containerId,numId){
   const c=document.getElementById(containerId), id=bagsProd(containerId), u=unitOfInv(id), std=bolsaStd(id);
   const ni=document.getElementById(numId); ni.min=0; if(ni.value===''||isNaN(parseInt(ni.value))) ni.value=1;
@@ -3260,7 +3318,9 @@ function openSalida(prodId){
   openM('mSalida');
 }
 
+let _regRec=null;
 function openRegModal(){
+  _regRec=S.guide.recKey;
   document.getElementById('mRegName').textContent='Receta: '+R[S.guide.recKey].name;
   document.getElementById('mRegNum').value=1;buildBags('mRegBags','mRegNum');
   openM('mReg');
@@ -4314,6 +4374,7 @@ function faltantesReg(rk){
 }
 function openFinishModal(){
   if(!S.currentRec){showToast('Primero selecciona una receta');return;}
+  _regRec=S.currentRec;
   const rec=R[S.currentRec];
   document.getElementById('mRegName').textContent=`Receta: ${rec.name} · Factor: ${S.scaleFactor.toFixed(2)}x · Debe rendir ~${fmtQ(Math.round(rindeReceta(S.currentRec)*S.scaleFactor),unitOfInv(rec.invId))}: pesa y anota lo real`;
   { const esp=rindeReceta(S.currentRec)*S.scaleFactor, st=bolsaStd(rec.invId); document.getElementById('mRegNum').value=Math.max(1,Math.floor(esp/st+0.02)); }
@@ -4373,7 +4434,7 @@ async function confirmReg(){
   const weights=[...document.querySelectorAll('#mRegBags .bw')].map(i=>parseFloat(i.value)||0);
   const total=weights.reduce((a,b)=>a+b,0);
   if(total===0){showToast('Ingresa los pesos');return;}
-  const rk=S.guide.recKey||S.currentRec;
+  const rk=_regRec||S.guide.recKey||S.currentRec;
   if(!rk){showToast('Sin receta seleccionada');return;}
   // Estricto: si faltan insumos, primero se registran
   if(faltantesReg(rk).length){ openFaltan(rk); return; }
@@ -4398,7 +4459,7 @@ async function confirmReg(){
   h.cat=await saveHistToDB({tipo:'entrada',nombre:R[rk].name,weights,user:S.users.reg,total,nota});
   saveS();
   const notaEl=document.getElementById('mRegNota'); if(notaEl) notaEl.value='';
-  clearGuideProgress();
+  clearGuideProgress(rk);
   closeM('mReg');
   if(okInv&&h.cat) showToast(`✓ ${fmtQ(total,unitOfInv(invId))} registrado — insumos descontados`);
   renderDash();renderInsumos();updateAlertPill();
@@ -5607,7 +5668,7 @@ function renderSalePricesEditor(){
   // Plataformas: nombre, comisión, color; agregar / quitar
   html+=`<div class="divider"></div>
   <div class="lbl">Plataformas de venta</div>
-  <p style="font-size:12.5px;color:var(--text2);margin:-2px 0 12px">Agrega Didi, WhatsApp, o cualquier canal nuevo. Su comisión se descuenta automáticamente en cada venta.</p>`;
+  <p style="font-size:12.5px;color:var(--text2);margin:-2px 0 12px">Agrega WhatsApp o cualquier canal nuevo. Su comisión se descuenta automáticamente en cada venta.</p>`;
   html+=plats.map((p,i)=>`<div style="display:grid;grid-template-columns:14px 1fr 92px 34px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
     <input type="color" value="${p.color||'#c9a24b'}" oninput="savePlatformField(${i},'color',this.value)" style="width:14px;height:28px;padding:0;border:none;background:none;border-radius:4px;cursor:pointer" title="Color">
     <input type="text" value="${p.n}" oninput="savePlatformField(${i},'n',this.value)" style="padding:9px 11px;font-size:14px" ${p.fixed?'readonly':''}>
@@ -5975,10 +6036,6 @@ const IMPORT_DEF={
   // TODO Andres: columnas de Rappi por confirmar con un reporte que traiga productos (el de órdenes solo trae totales)
   rappi:{plat:'rappi',n:'Rappi',firma:['Orden','Total'],ok:['terminada','entregada','finalizada'],
     cols:{folio:'Orden',fecha:'Fecha creación',hora:'',producto:'Producto',cantidad:'Cantidad',total:'Total',comision:'Comisión',estado:'Estado',precio:''}},
-  // TODO Andres: Didi sin reporte de muestra. Los nombres de columna son supuestos: se eligen a mano en la vista previa
-  // la primera vez y quedan guardados (importCfg). No se detecta sola: hay que elegir "DiDi Food" en Plataforma.
-  didi:{plat:'didi',n:'DiDi Food',firma:['__sin_muestra_de_didi__'],ok:['completado','completada','entregado','entregada','finalizado','finalizada'],
-    cols:{folio:'ID del pedido',fecha:'Fecha',hora:'Hora',producto:'Producto',cantidad:'Cantidad',total:'Total',comision:'Comisión',estado:'Estado',precio:''}},
 };
 const IMPORT_CAMPOS=[['folio','Folio del pedido'],['fecha','Fecha'],['hora','Hora'],['producto','Producto'],['cantidad','Cantidad'],['total','Total'],['comision','Comisión'],['estado','Estado'],['precio','Precio unitario']];
 // Nombre del producto en la plataforma (sin acentos, minúsculas) → producto de FONDO
@@ -7049,7 +7106,6 @@ const PAPAS_FIELDS=[
   ['precioPP','Precio · Papas Fondo (Directo)','$'],
   ['precioPP_rappi','Precio · Papas Fondo (Rappi)','$'],
   ['precioPP_uber','Precio · Papas Fondo (Uber Eats)','$'],
-  ['precioPP_didi','Precio · Papas Fondo (Didi)','$'],
 ];
 function renderPapasEditor(){
   const el=document.getElementById('papasEditor'); if(!el) return;
@@ -7346,13 +7402,10 @@ function applyPriceBookV4(){
     S.prices[id]=p; S.priceMeta[id]=PRICE_BOOK[id][1];
     Object.keys(PRICE_ALIAS).forEach(k=>{ if(PRICE_ALIAS[k]===id&&k!==id) S.prices[k]=p; });
   });
-  // Canales: Directo, Rappi, Uber Eats, Didi · comisión 30 %
+  // Canales: Directo, Rappi y Uber Eats (Didi se quitó en dic 2026)
   const OLD={dip:{base:240,rappi:280,uber:275,pickup:240},entrecot:{base:230,rappi:260,uber:250,pickup:230},poivre:{base:230,rappi:260,uber:250,pickup:240},vodka:{base:210,rappi:250,uber:240,pickup:220},pulledpork:{base:210,rappi:250,uber:240,pickup:220}};
   if(S.salePrices){ Object.keys(OLD).forEach(b=>{ const cur=S.salePrices[b]; if(!cur) return; Object.keys(OLD[b]).forEach(pl=>{ if(cur[pl]===OLD[b][pl]) delete cur[pl]; }); }); }
   // (Ya no se fuerza Uber a 30 %: la comisión real es 25 % y se respeta la de Configuración)
-  if(S.platforms&&S.platforms.length){
-    if(!S.platforms.some(p=>p.k==='didi')) S.platforms.push({k:'didi',n:'Didi Food',comm:0.30,color:'#ff8a00'});
-  }
   // Nombres de papas y empaques
   if(S.bagGramajes) Object.keys(S.bagGramajes).forEach(k=>(S.bagGramajes[k]||[]).forEach(c=>{ if(c.id==='papas_caja') c.n='Papas incluidas (en la caja)'; if(c.id==='papas_top') c.n='Papas sobre el baguette'; }));
   if(S.empaques) S.empaques.forEach(e=>{ if(e.id==='caja_papas'&&e.n==='Caja de Papas') e.n='Caja de papas extra'; if(e.id==='bolsa_aluminio'&&e.n==='Bolsa Aluminio (papas)') e.n='Bolsa aluminio (papas extra)'; });
