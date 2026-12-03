@@ -1571,512 +1571,13 @@ const DEFAULT_PRICES = {
 // ================================================================
 // Rendimiento de la papa (650 g congeladas → 470 g fritas). Es el default de Configuración → Papas (congG / fritoG).
 const PAPAS_REND_DEF={congG:650,fritoG:470};
-function papasIng(ver){
-  const pg=ver==='pp'?200:100, f=pg/100;   // papas con pulled pork: 200 g de papa frita + 120 g de pulled pork
-  const cong=Math.round(pg*PAPAS_REND_DEF.congG/PAPAS_REND_DEF.fritoG);
-  const a=[{k:'papas',n:`Papas prefritas congeladas (dan ${pg} g fritas)`,a:cong,u:'g'},{k:'sal',n:'Sal (1 g por cada 100 g de papa frita)',a:f,u:'g'}];
-  if(ver==='pp') a.push({k:'pulledpork',n:'Pulled pork (producto final)',a:120,u:'g'});
-  if(ver==='parm'||ver==='parmtrufa') a.push({k:'queso_parm',n:'Queso parmesano rallado',a:15,u:'g'},{k:'perejil',n:'Perejil picado fino',a:f,u:'g'});
-  if(ver==='trufa'||ver==='parmtrufa') a.push({k:'aceite_trufa_aroma',n:'Aceite con aroma a trufa',a:15,u:'ml'});
-  return a;
-}
-function papasSteps(ver){
-  const st=[
-    {t:'Atemperar las papas',x:'Saca las {papas} de papas del congelador un momento antes de freír. Deben seguir firmes, pero ya con un poco de blandura al tacto.',timer:null,ck:'Firmes, sin llegar a estar descongeladas por completo.',tip:null},
-    {t:'Preparar la sal',x:'Separa {sal} de sal (1 g por cada 100 g de papa frita).',timer:null,ck:null,tip:null},
-    {t:'Freír',x:'Freidora a <strong>375 °F (190 °C)</strong> con el aceite entre el mínimo y el máximo de la freidora (unos 3.5 L). Fríe las papas en una sola fritura: ya vienen prefritas y cortadas.',timer:4.25,ck:'Doradas y crujientes por fuera.',tip:'Recuerda el ciclo de cambio de aceite que definiste en Configuración.'},
-    {t:'Escurrir y sazonar',x:'Escurre bien y pasa las papas a un bowl. Espolvorea la sal de inmediato, mientras están calientes.',timer:null,ck:null,tip:null},
-  ];
-  if(ver==='pp') st.push({t:'Pulled pork encima',x:'Coloca {pulledpork} de pulled pork caliente sobre las papas.',timer:null,ck:null,tip:null});
-  if(ver==='parm'||ver==='parmtrufa') st.push({t:'Parmesano y perejil',x:'Espolvorea {queso_parm} de queso parmesano rallado y {perejil} de perejil picado fino sobre las papas calientes.',timer:null,ck:null,tip:null});
-  if(ver==='trufa'||ver==='parmtrufa') st.push({t:'Aceite de trufa',x:'Rocía {aceite_trufa_aroma} de aceite con aroma a trufa sobre las papas calientes.',timer:null,ck:null,tip:null});
-  st.push({t:'Servir',x:'Pasa las papas a su caja y entrégalas de inmediato: el crunch dura poco.',timer:null,ck:null,tip:null});
-  return st;
-}
-const R = {
-  papasclasicas:{name:'Papas a la francesa (clásicas)',cat:'papas',tiempo:'10 min',rendPct:1,invId:null,noInv:true,ing:papasIng(),steps:papasSteps()},
-  papasparm:{name:'Papas parmesano y perejil',cat:'papas',tiempo:'10 min',rendPct:1,invId:null,noInv:true,ing:papasIng('parm'),steps:papasSteps('parm')},
-  papasparmtrufa:{name:'Papas parmesano y perejil trufadas',cat:'papas',tiempo:'10 min',rendPct:1,invId:null,noInv:true,ing:papasIng('parmtrufa'),steps:papasSteps('parmtrufa')},
-  papaspp:{name:'Papas Fondo (con pulled pork)',cat:'papas',tiempo:'10 min',rendPct:1,invId:null,noInv:true,ing:papasIng('pp'),steps:papasSteps('pp')},
-  papastrufa:{name:'Papas clásicas trufadas (aceite de trufa)',cat:'papas',tiempo:'10 min',rendPct:1,invId:null,noInv:true,ing:papasIng('trufa'),steps:papasSteps('trufa')},
-  dip:{
-    name:'DIP — Picaña Sous Vide',cat:'proteina',tiempo:'6h 30min',rendPct:.88,invId:'picana',
-    ing:[
-      {k:'picana',n:'Picaña',a:1000,u:'g'},
-      {k:'sal',n:'Sal',a:12,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:3,u:'g'},
-    ],
-    steps:[
-      {t:'Preparar la picaña',x:'Cortar la grasa en cuadrícula sin tocar la carne. Sazonar ambos lados con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>.',timer:null,ck:null,tip:'El corte en cuadrícula de la grasa permite que se derrita y aporte sabor durante el sellado final.'},
-      {t:'Sellar al vacío',x:'Meter la picaña en bolsa de alto vacío. Sellar por <strong>60 segundos</strong>.',timer:1,ck:null,tip:'La bolsa debe quedar sin aire visible — el vacío asegura transferencia de calor uniforme.'},
-      {t:'Precalentar sous vide',x:'Precalentar el agua a exactamente <strong>55.5°C</strong>. ⚠️ NO cocinar a 55°C — ese 0.5° de margen es de seguridad alimentaria obligatoria.',timer:null,ck:'El display del Wancle debe mostrar 55.5°C estable durante al menos 2 minutos antes de agregar la carne.',tip:null},
-      {t:'Cocinar sous vide 6 horas',x:'Sumergir la bolsa con los <span class="sq">{picana} de picaña</span> completamente. Cocinar por <strong>6 horas exactas</strong>.',timer:360,ck:'El agua DEBE mantenerse a 55.5°C todo el tiempo. Si baja, puede haber riesgo de bacterias patógenas.',tip:'Pon la tapa al contenedor para evitar evaporación. Revisa la temperatura al inicio y a mitad de la cocción.'},
-      {t:'Retirar y secar',x:'Retirar la bolsa del agua. Abrir, tirar todos los líquidos de cocción. Secar la picaña completamente con servitoallas por todos los lados.',timer:null,ck:null,tip:'Secar bien es CRÍTICO para la costra. Cualquier humedad crea vapor en el sartén y arruina el sellado.'},
-      {t:'Sellar en sartén',x:'Calentar sartén de hierro fundido al máximo hasta que humee. Sellar la picaña por todos los lados, <strong>90 a 120 segundos por lado</strong>.',timer:2,ck:'Exterior: café oscuro uniforme con costra Maillard pronunciada. Interior sigue rosado-rojo brillante. Si se ve gris, se coció de más.',tip:'El sartén DEBE humear antes de agregar la carne. Sin calor extremo, no se forma la costra.'},
-      {t:'Enfriar y refrigerar',x:'Meter en bolsa ziploc y enfriar inmediatamente en baño maría inverso (agua con mucho hielo). Una vez fría, refrigerar.',timer:null,ck:'La carne debe alcanzar menos de 4°C antes de refrigerar. Usar máximo 3 días refrigerada si ya está cortada, 3 días si está entera.',tip:null},
-    ]
-  },
-  entrecot:{
-    name:'ENTRECÔT — Vacío Sous Vide',cat:'proteina',tiempo:'8-10h',rendPct:.90,invId:'vacio',
-    ing:[
-      {k:'vacio',n:'Vacío',a:1000,u:'g'},
-      {k:'sal',n:'Sal',a:12,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:3,u:'g'},
-    ],
-    steps:[
-      {t:'Sazonar el vacío',x:'Sazonar ambos lados con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>. Masajear bien para que penetre.',timer:null,ck:null,tip:'El vacío tiene mucha superficie — asegúrate de cubrir todos los lados incluyendo los bordes.'},
-      {t:'Sellar al vacío',x:'Meter el vacío en bolsa de alto vacío. Sellar por <strong>60 segundos</strong>.',timer:1,ck:null,tip:null},
-      {t:'Precalentar sous vide',x:'Precalentar el agua a exactamente <strong>55.5°C</strong>.',timer:null,ck:'Display del Wancle: 55.5°C estable antes de agregar la carne.',tip:null},
-      {t:'Cocinar sous vide 8 horas',x:'Sumergir los <span class="sq">{vacio} de vacío</span> completamente. Cocinar por <strong>mínimo 8 horas, máximo 10 horas</strong>.',timer:480,ck:'Temperatura del agua: 55.5°C constante. El tiempo extra (hasta 10h) mejora la terneza sin cambiar el término.',tip:'El vacío es un corte más fibroso que la picaña — las 8-10 horas son necesarias para ablandar las fibras.'},
-      {t:'Retirar y secar',x:'Retirar, abrir bolsa, tirar líquidos. Secar completamente con servitoallas.',timer:null,ck:null,tip:'Más importante aún que en la picaña — el vacío suelta más líquido durante la cocción.'},
-      {t:'Sellar en sartén',x:'Sartén de hierro fundido al máximo. Sellar por <strong>90-120 segundos por lado</strong>.',timer:2,ck:'Costra café oscura por todos los lados. Interior rosado.',tip:null},
-      {t:'Rebanar y enfriar',x:'Rebanar en cortes delgados (para la baguette). Enfriar en baño maría inverso. Refrigerar.',timer:null,ck:'Rebanadas de 2-3mm de grosor para que entren bien en la baguette y cada mordida tenga carne en todo el pan.',tip:'Puedes porcionar en bolsas de 100g para tener todo listo al momento del ensamblaje.'},
-    ]
-  },
-  poivre:{
-    name:'POIVRE — Vacío + Au Poivre',cat:'proteina',tiempo:'8-10h + 30min',rendPct:.90,invId:'vacio',
-    ing:[
-      {k:'vacio',n:'Vacío',a:1000,u:'g'},
-      {k:'sal',n:'Sal',a:12,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:3,u:'g'},
-    ],
-    steps:[
-      {t:'Vacío sous vide',x:'Esta baguette usa el mismo vacío sous vide del ENTRECÔT. Si ya lo tienes listo, pasa directo al ensamblaje.',timer:null,ck:null,tip:'Asegúrate de tener también la Salsa Au Poivre lista y caliente para el ensamblaje.'},
-      {t:'Sazonar y sellar',x:'Sazonar ambos lados con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>. Meter en bolsa al vacío, sellar 60 segundos.',timer:1,ck:null,tip:null},
-      {t:'Cocinar sous vide',x:'Cocinar a <strong>55.5°C por 8 horas mínimo</strong>.',timer:480,ck:'Temperatura constante a 55.5°C durante toda la cocción.',tip:null},
-      {t:'Sellar y refrigerar',x:'Retirar, secar, sellar en sartén de hierro fundido 90-120 seg/lado. Rebanar delgado, enfriar, refrigerar.',timer:2,ck:'Costra pronunciada. Rebanadas de 2-3mm.',tip:null},
-    ]
-  },
-  pulledpork:{
-    name:'PULLED PORK (Baguette)',cat:'proteina',tiempo:'1h 15min',rendPct:.75,invId:'pulledpork',
-    ing:[
-      {k:'espaldilla',n:'Espaldilla de cerdo',a:1000,u:'g'},
-      {k:'aceite_oliva',n:'Aceite de oliva',a:40,u:'ml'},
-      {k:'mostaza',n:'Mostaza',a:36,u:'g'},
-      {k:'sal',n:'Sal',a:13,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:3,u:'g'},
-      {k:'cebolla',n:'Cebolla (trozos grandes)',a:180,u:'g'},
-      {k:'zanahoria',n:'Zanahoria (trozos grandes)',a:140,u:'g'},
-      {k:'apio',n:'Apio (trozos grandes)',a:100,u:'g'},
-      {k:'ajo',n:'Ajo',a:10,u:'g'},
-      {k:'romero',n:'Romero',a:10,u:'g'},
-      {k:'laurel',n:'Laurel',a:10,u:'g'},
-      {k:'vino_blanco',n:'Vino blanco',a:190,u:'ml'},
-      {k:'pure_tomate',n:'Puré de tomate',a:110,u:'ml'},
-      {k:'caldo_pollo',n:'Caldo de pollo',a:760,u:'ml'},
-      {k:'vinagre_manzana',n:'Vinagre de manzana',a:70,u:'ml'},
-      {k:'azucar_morena',n:'Azúcar morena',a:90,u:'g'},
-    ],
-    steps:[
-      {t:'Receta idéntica a Pulled Pork (base)',x:'Esta es la misma preparación que <strong>Pulled Pork (base)</strong>. Puedes seguir los pasos detallados desde esa receta en el Recetario.',timer:null,ck:null,tip:'Ambas comparten ingredientes y rendimiento (75%). Se listan aquí para que el costeo y la lista de compras de la baguette sean correctos.'},
-      {t:'Embarrar y sellar',x:'Combinar <span class="sq">{mostaza} de mostaza</span> con <span class="sq">{sal} de sal</span> y embarrar toda la espaldilla. Calentar la olla de presión 5 min, agregar <span class="sq">{aceite_oliva} de aceite</span> y sellar por todos los lados hasta dorado profundo.',timer:null,ck:'Costra dorada profunda en toda la superficie.',tip:null},
-      {t:'Dorar vegetales y desglasar',x:'Agregar cebolla, zanahoria, apio y ajo en trozos grandes. Dorar profundamente (buscar ligero quemado en las cebollas). Agregar <span class="sq">{pure_tomate} de puré</span> y cocinar 1 min. Desglasar con <span class="sq">{vino_blanco} de vino blanco</span> y <span class="sq">{caldo_pollo} de caldo</span>. Agregar <span class="sq">{vinagre_manzana} de vinagre</span> y <span class="sq">{azucar_morena} de azúcar morena</span>.',timer:null,ck:null,tip:null},
-      {t:'Cocinar a presión',x:'Cerrar la olla y cocinar <strong>1 hora</strong> a fuego medio. Cuando empiece a salir vapor, bajar a fuego bajo.',timer:60,ck:'La carne debe deshebrarse sin resistencia con dos tenedores.',tip:'⚠️ Nunca forzar la tapa. Esperar a que despresurice completamente: sin vapor, sin ruido y sin resistencia.'},
-      {t:'Deshebrar',x:'Deshebrar la carne con dos tenedores y mezclar con parte del líquido de cocción reducido.',timer:null,ck:null,tip:null},
-    ]
-  },
-  
-vodka:{
-    name:'VODKA — Pollo Empanizado (Corn Flakes)',cat:'proteina',tiempo:'20min',rendPct:.90,rindeG:600,invId:'pollo',   // misma receta que polloempanizado
-    ing:[
-      {k:'pechuga_pollo',n:'Pechuga de pollo sin hueso',a:600,u:'g'},
-      {k:'corn_flakes',n:'Corn flakes triturados',a:60,u:'g'},
-      {k:'harina',n:'Harina',a:30,u:'g'},
-      {k:'huevo',n:'Huevo (2 piezas)',a:100,u:'g'},
-      {k:'agua_mineral',n:'Agua mineral (un chorrito)',a:30,u:'ml'},
-      {k:'crema_batir',n:'Crema para batir',a:40,u:'ml'},
-      {k:'sal',n:'Sal',a:10,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:5,u:'g'},
-      {k:'aceite_freir',n:'Aceite canola/soya (para freír)',a:200,u:'ml'},
-    ],
-    steps:[
-      {t:'Estandarizar grosor',x:'Verificar que cada pechuga de <span class="sq">{pechuga_pollo}</span> tenga grosor uniforme de ~1.5cm. Si es más gruesa, aplanar con mallet.',timer:null,ck:null,tip:'Grosor uniforme = cocción pareja. Pechugas de distinto grosor se queman por fuera antes de cocinarse adentro.'},
-      {t:'Triturar los corn flakes',x:'Triturar <span class="sq">{corn_flakes} de corn flakes</span> hasta hojuelas irregulares — <strong>no polvo</strong>.',timer:null,ck:'Migas gruesas irregulares. Si queda polvo, pierde el crunch.',tip:'Tritúralos en bolsa con rodillo. Los trozos irregulares dan la textura.'},
-      {t:'Preparar la mezcla húmeda',x:'Batir <span class="sq">{huevo} de huevo</span> con <span class="sq">{agua_mineral} de agua mineral</span> y <span class="sq">{crema_batir} de crema para batir</span>. Sazonar con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>.',timer:null,ck:'Mezcla homogénea y ligeramente espumosa.',tip:'El agua mineral aligera el empanizado; la crema da riqueza y ayuda a que adhiera.'},
-      {t:'Empanizar',x:'Pasar por <strong>harina</strong> (sacudir exceso) → <strong>mezcla húmeda</strong> → <strong>corn flakes</strong>, presionando firme para incrustar las hojuelas.',timer:null,ck:'Cobertura completa y gruesa, sin zonas descubiertas.',tip:'Presiona con la palma. Entre más cobertura, más crunch.'},
-      {t:'Calentar aceite',x:'Calentar abundante aceite a <strong>~170°C</strong>. Está listo cuando unas migas burbujean activamente.',timer:null,ck:'Si humea, está demasiado caliente — bajar fuego.',tip:'Los corn flakes se doran más rápido que el pan molido. Vigila de cerca.'},
-      {t:'Freír el pollo',x:'Freír hasta dorado profundo, 4-6 minutos. <strong>No mover hasta que se suelte solo</strong>.',timer:5,ck:'Exterior dorado uniforme y muy crujiente. Interior cocido sin partes rosas.',tip:'Si se quema por fuera antes de cocinarse dentro, el aceite está muy caliente.'},
-      {t:'Escurrir',x:'Retirar a rejilla o papel absorbente. Usar de inmediato.',timer:null,ck:null,tip:'La rejilla evita que el vapor reblandezca la base.'},
-    ]
-  },
-  
-aupoivre:{
-    name:'Salsa Au Poivre',cat:'salsa',tiempo:'30-35 min',rendPct:.76,invId:'aupoivre',
-    ing:[
-      {k:'mantequilla',n:'Mantequilla',a:300,u:'g'},
-      {k:'aceite_oliva',n:'Aceite de oliva',a:93,u:'ml'},
-      {k:'echalote',n:'Echalote',a:1050,u:'g'},
-      {k:'ajo',n:'Ajo',a:62,u:'g'},
-      {k:'vino_blanco',n:'Vino blanco',a:587,u:'ml'},
-      {k:'caldo_pollo',n:'Caldo de pollo',a:957,u:'ml'},
-      {k:'soya',n:'Soya Kikkoman',a:93,u:'ml'},
-      {k:'crema_lyncott',n:'Crema Alpura',a:834,u:'ml'},
-      {k:'pimienta',n:'Pimienta negra',a:12,u:'g'},
-      {k:'sal',n:'Sal',a:9,u:'g'},
-    ],
-    steps:[
-      {t:'Preparar aromáticos',x:'Cortar los <span class="sq">{echalote} de echalote</span> en láminas muy finas con mandolina. Picar los <span class="sq">{ajo} de ajo</span> finamente.',timer:null,ck:null,tip:'Láminas finas de echalote = cocción más rápida y uniforme. Evita trozos gruesos que queden crudos.'},
-      {t:'Iniciar el fondo',x:'En olla grande: derretir <span class="sq">{mantequilla} de mantequilla</span> con <span class="sq">{aceite_oliva} de aceite de oliva</span> a fuego BAJO. Agregar echalotes y ajo.',timer:null,ck:null,tip:'Fuego BAJO es crítico — los aromáticos no deben dorarse ni un poco. Solo sudar.'},
-      {t:'Cocinar hasta translúcidos',x:'Cocinar a fuego bajo sin agregar color hasta que echalotes estén completamente suaves y translúcidos.',timer:7,ck:'Los echalotes deben verse casi transparentes, suaves al presionar con la cuchara. Sin rastro de blanco crudo ni color dorado.',tip:null},
-      {t:'Reducir el vino',x:'Agregar <span class="sq">{vino_blanco} de vino blanco</span> y reducir a fuego medio hasta que nappé.',timer:10,ck:'Nappé: moja una cuchara, voltéala, pasa el dedo por detrás — la línea debe quedar perfectamente limpia sin cerrarse.',tip:'Si queda exceso de grasa visible flotando, retira ~80-100g con una cuchara grande antes del siguiente paso.'},
-      {t:'Agregar soya y caldo',x:'Agregar <span class="sq">{soya} de soya Kikkoman</span> y <span class="sq">{caldo_pollo} de caldo de pollo</span>. Subir a fuego medio y hervir.',timer:10,ck:null,tip:'La soya aporta profundidad de sabor (umami) y color. Es parte fundamental del perfil de la salsa.'},
-      {t:'Terminar con crema',x:'Bajar fuego a mínimo. Agregar poco a poco los <span class="sq">{crema_lyncott} de crema Alpura</span> incorporando mientras revuelves. Agregar <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>.',timer:null,ck:null,tip:'Agrega la crema POCO A POCO, nunca de golpe. Temperatura alta + crema de golpe = salsa cortada.'},
-      {t:'Reducción final y nappé',x:'Cocinar a fuego mínimo, revolviendo ocasionalmente, hasta conseguir nappé perfecto.',timer:8,ck:'Color beige cremoso con puntos negros de pimienta visibles. La línea del dedo en la cuchara debe quedar completamente limpia. La salsa espesa más al enfriar.',tip:'Esta salsa espesa bastante al enfriar en refrigeración. No la sobrereduzcas o quedará muy densa para servir.'},
-    ]
-  },
-  salsavodka:{
-    name:'Salsa Vodka',cat:'salsa',tiempo:'50 min',rendPct:.69,invId:'salsavodka',
-    ing:[
-      {k:'aceite_oliva',n:'Aceite de oliva',a:145,u:'ml'},
-      {k:'cebolla',n:'Cebolla (rallada, con su líquido)',a:427,u:'g'},
-      {k:'ajo',n:'Ajo',a:22,u:'g'},
-      {k:'jitomate_cherry',n:'Jitomate cherry',a:1350,u:'g'},
-      {k:'pure_tomate',n:'Puré de tomate Del Fuerte',a:540,u:'ml'},
-      {k:'vodka',n:'Vodka (para flamear)',a:146,u:'ml'},
-      {k:'crema_lyncott',n:'Crema Alpura',a:315,u:'ml'},
-      {k:'albahaca',n:'Albahaca fresca',a:10,u:'hojas'},
-      {k:'sal',n:'Sal',a:13,u:'g'},
-      {k:'pimienta',n:'Pimienta negra',a:2,u:'g'},
-    ],
-    steps:[
-      {t:'Preparar la cebolla',x:'Rallar los <span class="sq">{cebolla} de cebolla</span> en rayador de queso hasta conseguir consistencia de puré. Picar <span class="sq">{ajo} de ajo</span> fino.',timer:null,ck:null,tip:'⚠️ NO tires el líquido que suelta la cebolla al rallarla — va todo al sartén. Ese líquido ya está contemplado dentro del peso de la cebolla, y si lo tiras la receta queda corta.'},
-      {t:'Base de cebolla',x:'En sartén grande: <span class="sq">{aceite_oliva} de aceite de oliva</span> a fuego BAJO. Agregar la cebolla rallada <strong>con todo su líquido</strong> y el ajo. Cocinar SIN agregar color.',timer:10,ck:'La cebolla debe verse muy amarilla, completamente suave, sin rastros de agua. Sin nada de color dorado.',tip:'Paciencia aquí. La cebolla debe perder toda el agua primero. Si sube el fuego, se carameliza y cambia el perfil de sabor.'},
-      {t:'Tomates cherry — tapados',x:'Subir a fuego medio. Agregar los <span class="sq">{jitomate_cherry} de jitomate cherry</span> cortados a la mitad y <strong>TAPAR el sartén</strong> para que suelten la mayor cantidad de líquido posible.',timer:8,ck:'Al destapar, los tomates deben estar reventados y nadando en su propio líquido.',tip:'La tapa atrapa el vapor y obliga al tomate a soltar todo su jugo. Ese jugo es sabor concentrado: lo vas a reducir en el siguiente paso, no lo tires.'},
-      {t:'Destapar y reducir',x:'<strong>Destapar</strong> y seguir cocinando a fuego medio, moviendo constantemente, hasta que todo el líquido se evapore.',timer:15,ck:'La mezcla debe verse espesa y empezar a pegarse al fondo del sartén. Sin líquido suelto.',tip:'No agregues sal aún — la sal extrae agua de los tomates y alarga el proceso. Agrégala al final.'},
-      {t:'Integrar puré de tomate',x:'Agregar <span class="sq">{pure_tomate} de puré de tomate Del Fuerte</span>. Cocinar revolviendo.',timer:4,ck:'La mezcla debe verse muy espesa, homogénea, casi como una pasta. Sin exceso de líquido.',tip:null},
-      {t:'⚠️ FLAMEAR CON VODKA',x:'<strong>APAGAR la campana extractora antes.</strong> Agregar <span class="sq">{vodka} de vodka</span> directamente al sartén. Inclinar hacia la llama del fogón o usar encendedor largo para flamear.',timer:null,ck:'La llama azul dura 15-20 segundos y se apaga sola. Si no tienes fogón de gas: cocinar el vodka 2 minutos sin flamear.',tip:'⚠️ Seguridad: apaga la campana, ten a la mano una tapa para apagar la llama si es necesario. La llama es normal y se apaga sola.'},
-      {t:'Terminar con crema',x:'Bajar fuego a mínimo. Agregar los <span class="sq">{crema_lyncott} de crema Alpura</span> revolviendo. Agregar <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>.',timer:null,ck:null,tip:null},
-      {t:'Albahaca y reposo',x:'Agregar 10 hojas de albahaca fresca, revolver y APAGAR el fuego inmediatamente. Tapar y dejar reposar 5 minutos antes de usar o refrigerar.',timer:5,ck:'Color rojo-naranja cremoso brillante. Sabor: tomate concentrado + crema + ligero ahumado del flameo.',tip:'La albahaca va AL FINAL fuera del fuego. El calor residual la cocina perfecto. Con fuego directo se oxida y pierde color.'},
-    ]
-  },
-  
-caldo:{
-    name:'Caldo French Dip',cat:'salsa',tiempo:'2h',rendPct:.39,invId:'caldo',
-    ing:[
-      {k:'aceite_oliva',n:'Aceite de oliva',a:40,u:'ml'},
-      {k:'cebolla_morada',n:'Cebolla morada (brunoise)',a:250,u:'g'},
-      {k:'zanahoria',n:'Zanahoria (brunoise)',a:250,u:'g'},
-      {k:'apio',n:'Apio (brunoise)',a:150,u:'g'},
-      {k:'ajo',n:'Ajo',a:20,u:'g'},
-      {k:'tomillo',n:'Tomillo',a:4,u:'g'},
-      {k:'laurel',n:'Laurel',a:4,u:'g'},
-      {k:'pimienta',n:'Pimienta entera',a:3,u:'g'},
-      {k:'vino_blanco',n:'Vino blanco',a:140,u:'ml'},
-      {k:'caldo_pollo',n:'Caldo de pollo',a:1700,u:'ml'},
-      {k:'sal',n:'Sal',a:5,u:'g'},
-    ],
-    steps:[
-      {t:'Cortar verduras en brunoise',x:'Cortar <span class="sq">{cebolla_morada} cebolla morada</span>, <span class="sq">{zanahoria} zanahoria</span> y <span class="sq">{apio} apio</span> en brunoise (cubos muy pequeños, ~3mm).',timer:null,ck:null,tip:'Brunoise fino = más superficie de extracción = más sabor en menos tiempo. Usa mandolina si tienes.'},
-      {t:'Sudar las verduras',x:'En olla grande calentar <span class="sq">{aceite_oliva} de aceite</span> a fuego BAJO. Agregar verduras y sudar lentamente.',timer:15,ck:'Las verduras deben suavizarse y volverse translúcidas sin dorarse. El color debe mantenerse claro.',tip:'Fuego bajo conserva los aromas naturales. Si se doran, el caldo tendrá sabor a asado en vez de aromático.'},
-      {t:'Agregar hierbas',x:'Agregar <span class="sq">{tomillo} tomillo</span>, <span class="sq">{laurel} laurel</span> y <span class="sq">{pimienta} pimienta entera</span>. Revolver 2 minutos.',timer:2,ck:null,tip:null},
-      {t:'Reducir el vino',x:'Agregar <span class="sq">{vino_blanco} de vino blanco</span> y reducir hasta que nappé (~5 minutos).',timer:5,ck:null,tip:null},
-      {t:'Agregar caldo y reducir',x:'Agregar los <span class="sq">{caldo_pollo} de caldo de pollo</span>. Reducir 1 hora 30 minutos a fuego bajo constante.',timer:90,ck:null,tip:'No subas el fuego para acelerar — la reducción lenta extrae los azúcares naturales de las verduras.'},
-      {t:'Colar y enfriar',x:'Agregar <span class="sq">{sal} de sal</span>, colar con chino presionando para extraer todo el líquido. Deben quedar ~{rinde}.',timer:null,ck:'Prueba de labio: los labios deben sentirse ligeramente pegajosos por la gelatina natural. Color ámbar dorado limpio y brillante.',tip:'Presionar las verduras coladas con el reverso de una cuchara para extraer hasta la última gota de caldo.'},
-    ]
-  },
-  cebolla:{
-    name:'Cebolla Caramelizada',cat:'base',tiempo:'1h 20min',rendPct:.63,invId:'cebolla',
-    ing:[
-      {k:'aceite_freir',n:'Aceite de canola',a:40,u:'ml'},
-      {k:'cebolla',n:'Cebolla blanca',a:1650,u:'g'},
-      {k:'sal',n:'Sal',a:8,u:'g'},
-      {k:'vinagre_bals',n:'Vinagre balsámico',a:80,u:'ml'},
-      {k:'azucar_morena',n:'Azúcar morena',a:60,u:'g'},
-    ],
-    steps:[
-      {t:'Cortar la cebolla',x:'Cortar los <span class="sq">{cebolla} de cebolla blanca</span> en pluma fina (julianas delgadas). Usar mandolina para uniformidad.',timer:null,ck:null,tip:'Pluma fina = caramelización más uniforme y textura sedosa final. Tiras gruesas quedan con textura.'},
-      {t:'Calentar aceite',x:'Calentar los <span class="sq">{aceite_freir} de aceite</span> en cazuela grande a fuego alto por 1-2 minutos. Cuando empiece a humear, agregar cebolla inmediatamente.',timer:2,ck:null,tip:'El golpe de calor inicial ayuda a que la cebolla suelte su agua rápidamente. Después bajaremos el fuego.'},
-      {t:'Cocinar con vapor',x:'Agregar <span class="sq">{sal} de sal</span> a la cebolla. TAPAR para que se cocine en su propio vapor.',timer:15,ck:'Cuando el líquido de la cebolla haya evaporado completamente, destapar. Esto toma 15-20 minutos.',tip:'La sal acelera la liberación de agua de la cebolla. Tapar atrapa el vapor para cocción homogénea.'},
-      {t:'Dorar profundamente',x:'Destapar y mover constantemente a fuego medio-alto para conseguir un dorado profundo y uniforme. Raspar el fondo constantemente.',timer:35,ck:'Color ámbar oscuro uniforme como miel de maple. Es normal que el fondo de la cazuela se oscurezca — eso da sabor.',tip:'Si se empieza a quemar, bajar fuego y agregar 1-2 cucharadas de agua para desglasar el fondo.'},
-      {t:'Desglasar con balsámico',x:'Cuando las cebollas estén bien doradas, agregar <span class="sq">{vinagre_bals} de vinagre balsámico</span>. Revolver vigorosamente para desglasar el fondo.',timer:null,ck:null,tip:'El balsámico levanta todos los azúcares quemados del fondo (fond) que son concentrado de sabor.'},
-      {t:'Terminar con azúcar',x:'APAGAR fuego. Agregar <span class="sq">{azucar_morena} de azúcar morena</span>. Revolver hasta que se derrita completamente y se incorpore de forma homogénea.',timer:null,ck:'Color ámbar oscuro y brillante. Textura sedosa, casi como jam de cebolla. Sabor: dulce profundo con toque ácido del balsámico.',tip:'Si sabe solo a dulce sin complejidad, le falta balsámico. Si sabe amargo, se quemó la cebolla.'},
-    ]
-  },
-  pulledporkbase:{
-    // Receta única de pulled pork (Recetario, costeo y papas con pulled pork). Cantidades por 1 kg de espaldilla.
-    // Rendimiento medido (nov 2026): 2 kg de espaldilla cruda → 1,800 g terminado, o sea 900 g por receta.
-    name:'Pulled Pork (base)',cat:'base',tiempo:'2h',rendPct:.75,rindeG:900,invId:'pulledpork',
-    ing:[
-      {k:'espaldilla',n:'Espaldilla de cerdo',a:1000,u:'g'},
-      {k:'mostaza',n:'Mostaza',a:36,u:'g'},
-      {k:'sal',n:'Sal',a:13,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:3,u:'g'},
-      {k:'paprika_ahumada',n:'Páprika ahumada',a:3.1,u:'g'},
-      {k:'aceite_oliva',n:'Aceite de oliva (para las verduras)',a:39.8,u:'ml'},
-      {k:'cebolla',n:'Cebolla (trozos grandes)',a:180,u:'g'},
-      {k:'zanahoria',n:'Zanahoria (trozos grandes)',a:140,u:'g'},
-      {k:'apio',n:'Apio (trozos grandes)',a:100,u:'g'},
-      {k:'ajo',n:'Ajo',a:10,u:'g'},
-      {k:'romero',n:'Romero',a:10,u:'g'},
-      {k:'laurel',n:'Laurel (5 hojas)',a:1,u:'g'},
-      {k:'vino_blanco',n:'Vino blanco',a:204,u:'ml'},
-      {k:'pure_tomate',n:'Puré de tomate',a:110,u:'ml'},
-      {k:'caldo_pollo',n:'Caldo de pollo',a:459,u:'ml'},
-      {k:'vinagre_manzana',n:'Vinagre de manzana',a:70,u:'ml'},
-      {k:'azucar_morena',n:'Azúcar morena',a:79.6,u:'g'},
-    ],
-    steps:[
-      {t:'Marinar la espaldilla',x:'Mezclar <span class="sq">{mostaza} de mostaza</span>, <span class="sq">{sal} de sal</span>, <span class="sq">{pimienta} de pimienta</span> y <span class="sq">{paprika_ahumada} de páprika ahumada</span>. Embarrar por TODA la espaldilla de <span class="sq">{espaldilla}</span>, incluyendo los lados. Dejar marinar 30 minutos.',timer:30,ck:null,tip:'La mostaza actúa como binding agent: ayuda a que se forme la costra al sellar. No la saltes.'},
-      {t:'Sellar en el asador',x:'Sellar la espaldilla en el asador de 5 a 10 minutos por cada lado, según la intensidad del calor, hasta dorar bien TODOS los lados.',timer:null,ck:'Costra pronunciada y color café muy oscuro por todos los lados.',tip:'El asador es lo que le da el sabor ahumado al pulled pork. No escatimes tiempo aquí.'},
-      {t:'Reservar el cerdo',x:'Retirar la espaldilla sellada y reservarla mientras se preparan las verduras.',timer:null,ck:null,tip:null},
-      {t:'Dorar verduras',x:'En la olla de presión, calentar <span class="sq">{aceite_oliva} de aceite de oliva</span>. Agregar <span class="sq">{cebolla} cebolla</span>, <span class="sq">{zanahoria} zanahoria</span> y <span class="sq">{apio} apio</span> en trozos grandes. Cocinar hasta dorado profundo; buscar un ligero quemado en las cebollas.',timer:10,ck:'Cebollas con ligero quemado en las puntas = profundidad de sabor. Es intencional.',tip:null},
-      {t:'Agregar el ajo',x:'Agregar <span class="sq">{ajo} de ajo</span> y cocinar 1 minuto, sin dejar que se queme.',timer:1,ck:'Aromático y apenas dorado. Si se oscurece, amarga.',tip:null},
-      {t:'Agregar puré y desglasar',x:'Agregar <span class="sq">{pure_tomate} de puré de tomate</span> y cocinar 1 minuto. Agregar <span class="sq">{vino_blanco} de vino blanco</span> + <span class="sq">{caldo_pollo} de caldo de pollo</span>. Desglasar raspando el fondo.',timer:2,ck:null,tip:null},
-      {t:'Acidez, dulzor y hierbas',x:'Agregar <span class="sq">{vinagre_manzana} de vinagre de manzana</span>, <span class="sq">{azucar_morena} de azúcar morena</span>, <span class="sq">{romero} de romero</span> y <span class="sq">{laurel} de laurel (5 hojas)</span>. Revolver.',timer:null,ck:null,tip:'El balance vinagre-azúcar es lo que da el perfil de BBQ. No omitas ninguno de los dos.'},
-      {t:'Regresar el cerdo y cocinar a presión',x:'Regresar la espaldilla reservada a la olla. Cerrar la tapa y cocinar a fuego MEDIO. Cuando empiece a sacar vapor fuerte, bajar a fuego BAJO.',timer:60,ck:null,tip:'⚠️ NUNCA fuerces la tapa mientras salga vapor. La presión puede causar quemaduras graves.'},
-      {t:'Despresurizar y deshebrar',x:'Cuando NO salga vapor ni ruido y la tapa NO tenga resistencia: abrir. Retirar la carne, quitar las hojas de laurel y el romero, y deshebrar con dos tenedores.',timer:null,ck:'La carne debe deshebrar fácilmente sin esfuerzo. Si hay resistencia, faltó tiempo: cierra y cocina 15 min más.',tip:'Mezcla la carne con el caldo concentrado que quedó en la olla para mantenerla jugosa y con más sabor.'},
-    ]
-  },
-  echalote:{
-    name:'Echalote Frito',cat:'base',tiempo:'10-15 min',rendPct:.60,invId:'echalote',
-    ing:[
-      {k:'echalote',n:'Echalote',a:1000,u:'g'},
-      {k:'harina',n:'Harina',a:300,u:'g'},
-      {k:'aceite_freir',n:'Aceite para freír',a:400,u:'ml'},
-    ],
-    steps:[
-      {t:'Cortar en láminas',x:'Cortar los <span class="sq">{echalote} de echalote</span> en láminas muy finas y uniformes con mandolina.',timer:null,ck:null,tip:'Mandolina obligatoria — el cuchillo no da la uniformidad necesaria para que todo se fría parejo.'},
-      {t:'Enharinar y freír INMEDIATAMENTE',x:'Combinar echalotes + <span class="sq">{harina} de harina</span> en bowl. Retirar exceso sacudiendo. <strong>FREÍR INMEDIATAMENTE</strong> en aceite a 170°C.',timer:4,ck:'Dorado claro-uniforme. Crujiente al tacto. NO dorado oscuro.',tip:'⚠️ CRÍTICO: Si dejas reposar después de enharinar, el echalote suelta humedad y pierde el crunch para siempre. Enharinar y directo al aceite.'},
-      {t:'Retirar y secar',x:'Retirar con pinzas a papel absorbente. Usar inmediatamente o en las próximas 2 horas.',timer:null,ck:'Si se quemaron (café oscuro): NO los uses. El sabor amargo arruinará el sandwich.',tip:'El echalote frito es el elemento más volátil — pierde crunch con la humedad. Siempre hacer fresco.'},
-    ]
-  },
-  cebollafrita:{
-    // Misma receta del echalote frito, cambiando echalote por cebolla (1,000 g : 300 g de harina). Va en POIVRE.
-    // TODO Andres: aceite de fritura (absorción) sin dato, no se costea; rendimiento tomado del echalote (60 %), medir real.
-    name:'Cebolla Frita',cat:'base',tiempo:'10-15 min',rendPct:.60,invId:'cebolla_frita',
-    todo:'Aceite de fritura (absorción) sin medir: no se costea. Rendimiento 60 % tomado del echalote frito: medir real.',
-    ing:[
-      {k:'cebolla',n:'Cebolla blanca',a:1000,u:'g'},
-      {k:'harina',n:'Harina',a:300,u:'g'},
-    ],
-    steps:[
-      {t:'Cortar en láminas',x:'Cortar los <span class="sq">{cebolla} de cebolla</span> en láminas muy finas y uniformes con mandolina.',timer:null,ck:null,tip:'Mandolina: si el grosor no es parejo, unas se queman y otras quedan crudas.'},
-      {t:'Enharinar y freír INMEDIATAMENTE',x:'Combinar la cebolla con <span class="sq">{harina} de harina</span>. Retirar el exceso sacudiendo. <strong>FREÍR INMEDIATAMENTE</strong> en aceite a 170°C.',timer:4,ck:'Dorado claro y parejo. Crujiente al tacto.',tip:'Si la cebolla enharinada espera, suelta agua y la harina se hace pasta.'},
-      {t:'Retirar y secar',x:'Retirar con pinzas a papel absorbente. Usar en las próximas 2 horas.',timer:null,ck:'Si se quemó (café oscuro), no se usa: amarga.',tip:null},
-    ]
-  },
-  colmorada:{
-    // Col lombarda con manzana (Apfelrotkohl). Base de producción: 3,800 g de col (la receta original de 1,925 g × 1.974).
-    // Rinde ~3.7 kg (≈105 porciones de 35 g): medir real. 5-7 días en refri (por validar); se puede congelar al vacío.
-    // Clavo y canela no están en el catálogo de insumos: escalan en la receta pero no se costean (centavos por lote).
-    name:'Col Lombarda con Manzana',cat:'base',tiempo:'2h 45min',rendPct:1,rindeG:3700,invId:'colmorada',
-    todo:'Rinde 3.7 kg estimado: medir real. Vida útil 5-7 días por validar.',
-    ing:[
-      {k:'col_lombarda',n:'Col lombarda',a:3800,u:'g'},
-      {k:'manzana_verde',n:'Manzana verde',a:760,u:'g'},
-      {k:'cebolla',n:'Cebolla',a:456,u:'g'},
-      {k:'mantequilla',n:'Mantequilla',a:49,u:'g'},
-      {k:'aceite_canola',n:'Aceite de canola',a:65,u:'ml'},
-      {k:'vinagre_manzana',n:'Vinagre de manzana',a:229,u:'ml'},
-      {k:'vino_tinto',n:'Vino tinto',a:229,u:'ml'},
-      {k:'jugo_manzana',n:'Jugo de manzana',a:571,u:'ml'},
-      {k:'azucar_morena',n:'Azúcar morena',a:190,u:'g'},
-      {k:'sal',n:'Sal',a:30,u:'g'},
-      {k:'clavo',n:'Clavo de olor',a:8,u:'pzas'},
-      {k:'laurel',n:'Laurel',a:8,u:'hojas'},
-      {k:'canela',n:'Canela molida',a:1,u:'g'},
-    ],
-    steps:[
-      {t:'Mise en place',x:'Cortar <span class="sq">{col_lombarda} de col lombarda</span> en juliana fina, sin el corazón. Pelar y rallar <span class="sq">{manzana_verde} de manzana verde</span>. Cortar <span class="sq">{cebolla} de cebolla</span> en pluma. Pesar y dejar a la mano todo lo demás.',timer:null,ck:'Todo cortado y pesado antes de prender el fuego.',tip:'A partir de la base (3.8 kg de col) usa olla de 20 L: la col cruda abulta mucho antes de marchitarse.'},
-      {t:'Sudar la cebolla',x:'Sudar la cebolla en <span class="sq">{mantequilla} de mantequilla</span> + <span class="sq">{aceite_canola} de aceite de canola</span> a fuego medio-bajo.',timer:8,ck:'Cebolla suave y translúcida, sin color.',tip:null},
-      {t:'Marchitar la col',x:'Agregar la col con <span class="sq">{sal*0.87} de sal</span> (el total es <span class="sq">{sal}</span>; el resto se ajusta al final). Mover hasta que marchite.',timer:14,ck:'La col bajó de volumen y soltó jugo.',tip:'12 a 15 minutos. Agrégala en dos o tres tandas si no cabe de golpe.'},
-      {t:'Agregar el resto',x:'Agregar la manzana, <span class="sq">{vinagre_manzana} de vinagre de manzana</span>, <span class="sq">{vino_tinto} de vino tinto</span>, <span class="sq">{jugo_manzana} de jugo de manzana</span>, <span class="sq">{azucar_morena} de azúcar morena</span>, <span class="sq">{clavo} de clavo</span>, <span class="sq">{laurel} de laurel</span> y <span class="sq">{canela} de canela</span>. Mezclar bien.',timer:null,ck:null,tip:'Cuenta los clavos y las hojas de laurel: al final hay que sacarlos todos.'},
-      {t:'Cocción tapada',x:'Tapar y cocinar a fuego bajo 90 a 100 minutos. Mover cada 20 minutos para que no se pegue.',timer:95,ck:'La col está suave pero todavía con algo de mordida.',tip:null},
-      {t:'Reducir',x:'Destapar y reducir 25 a 30 minutos hasta que brille y casi no tenga líquido. Probar y ajustar sal, acidez y dulce.',timer:28,ck:'Brillante, casi sin líquido en el fondo.',tip:'Aquí entra la sal que guardaste, solo si hace falta.'},
-      {t:'Enfriar, pesar y guardar',x:'Sacar clavos y laurel. Enfriar en baño maría inverso. Pesar lo que rindió: deben salir ~{rinde}. Refrigerar (5-7 días, por validar) o congelar al vacío.',timer:null,ck:null,tip:'Anota los gramos reales al terminar: el costeo supone ese rendimiento hasta que lo midas.'},
-    ]
-  },
-  mayoajneg:{
-    name:'Mayo Ajo Negro',cat:'mayo',tiempo:'10 min',rendPct:1.0,invId:'mayoajneg',
-    ing:[
-      {k:'mayonesa',n:"Mayonesa Member's Mark",a:945,u:'g'},
-      {k:'ajo_negro',n:'Ajo negro (pelado)',a:30,u:'g'},
-      {k:'vinagre_arroz',n:'Vinagre de arroz',a:20,u:'ml'},
-      {k:'sal',n:'Sal',a:5,u:'g'},
-    ],
-    steps:[
-      {t:'Base de licuado',x:'Poner 1/4 de los <span class="sq">{mayonesa} de mayonesa</span> (~{mayonesa*0.25}) en bowl alto y estrecho. Agregar los <span class="sq">{ajo_negro} de ajo negro pelado</span> + <span class="sq">{vinagre_arroz} de vinagre de arroz</span>.',timer:null,ck:null,tip:'El ajo negro se pega mucho a su cáscara — despégalo con paciencia. Es normal que esté muy blando y pegajoso.'},
-      {t:'Licuar el ajo negro',x:'Licuar con brazo de inmersión hasta que el ajo negro quede completamente deshecho y sin grumos.',timer:null,ck:'La mezcla debe verse de color beige oscuro uniforme, sin puntos negros visibles de ajo.',tip:'El ajo negro tiene una textura muy suave — se licúa fácil. No más de 30 segundos de licuado.'},
-      {t:'Integrar resto de mayo',x:'Agregar el resto de la mayonesa y los <span class="sq">{sal} de sal</span>. Homogenizar con cuchara (NO brazo de inmersión).',timer:null,ck:'Color beige oscuro/marrón uniforme. Sabor: dulce-umami terroso. Si sabe amargo, el ajo negro estaba pasado.',tip:'Usar brazo de inmersión en esta etapa puede romper la emulsión de la mayonesa. Solo cuchara.'},
-    ]
-  },
-  mayonegra:{
-    // Mayo Negra (M1): rinde ~150 g, unas 7 baguettes a 22 g. Distinta de la Mayo Ajo Negro de Poivre y Vodka.
-    name:'Mayo Negra',cat:'mayo',tiempo:'10 min',rendPct:1.0,invId:'mayonegra',
-    ing:[
-      {k:'mayonesa',n:"Mayonesa Member's Mark",a:114,u:'g'},
-      {k:'ajo_negro',n:'Ajo negro (pelado)',a:10.5,u:'g'},
-      {k:'mostaza_dijon',n:'Mostaza Dijon',a:9,u:'g'},
-      {k:'miel',n:'Miel de maple',a:4.5,u:'g'},
-      {k:'vinagre_bals',n:'Vinagre balsámico',a:4,u:'ml'},
-      {k:'vinagre_manzana',n:'Vinagre de manzana',a:3.5,u:'ml'},
-      {k:'soya',n:'Salsa de soya',a:2.5,u:'ml'},
-      {k:'salsa_inglesa',n:'Salsa inglesa',a:1.5,u:'ml'},
-    ],
-    steps:[
-      {t:'Base con ajo negro',x:'En un bowl alto y estrecho, poner <span class="sq">{mayonesa} de mayonesa</span>, <span class="sq">{ajo_negro} de ajo negro pelado</span>, <span class="sq">{mostaza_dijon} de mostaza Dijon</span>, <span class="sq">{vinagre_bals} de vinagre balsámico</span> y <span class="sq">{vinagre_manzana} de vinagre de manzana</span>. Integrar con batidora de inmersión.',timer:null,ck:'Color oscuro uniforme, sin puntos visibles de ajo negro.',tip:'El ajo negro debe quedar completamente deshecho.'},
-      {t:'Miel, soya e inglesa',x:'Agregar <span class="sq">{miel} de miel de maple</span>, <span class="sq">{soya} de salsa de soya</span> y <span class="sq">{salsa_inglesa} de salsa inglesa</span>. Homogeneizar.',timer:null,ck:null,tip:null},
-      {t:'Sazonar',x:'Probar y ajustar con sal y pimienta al gusto.',timer:null,ck:'Dulce-umami terroso, sin amargor.',tip:null},
-      {t:'Guardar',x:'Refrigerar en recipiente hermético con plástico en contacto con la superficie.',timer:null,ck:null,tip:'Para 1 kg, multiplica todas las cantidades por 6.67.'},
-    ]
-  },
-  caviarmostaza:{
-    // Caviar de semilla de mostaza: rinde ~150 g. Se conserva máximo 5 días en refrigeración.
-    // rindeG: lo que sale de la receta tal cual (el agua no cuenta como insumo, pero sí pesa en lo que rinde)
-    name:'Caviar de semilla de mostaza',cat:'salsa',tiempo:'15 min + 30 min de reposo',rendPct:1.0,rindeG:150,invId:'caviarmostaza',
-    ing:[
-      {k:'semilla_mostaza',n:'Semilla de mostaza amarilla',a:50,u:'g'},
-      {k:'vinagre_manzana',n:'Vinagre de manzana',a:60,u:'ml'},
-      {k:'agua',n:'Agua',a:40,u:'ml'},
-      {k:'azucar_morena',n:'Azúcar morena',a:10,u:'g'},
-      {k:'sal',n:'Sal',a:1,u:'g'},
-      {k:'laurel',n:'Hoja de laurel (1, opcional)',a:0.2,u:'g'},
-    ],
-    steps:[
-      {t:'Hervir el líquido',x:'Hervir <span class="sq">{agua} de agua</span> con <span class="sq">{vinagre_manzana} de vinagre de manzana</span>, <span class="sq">{azucar_morena} de azúcar morena</span>, <span class="sq">{sal} de sal</span> y el laurel.',timer:null,ck:null,tip:null},
-      {t:'Cocer la semilla',x:'Agregar <span class="sq">{semilla_mostaza} de semilla de mostaza amarilla</span> y bajar a fuego bajo. Cocinar 5 minutos moviendo, hasta que la semilla absorba parte del líquido.',timer:5,ck:null,tip:'Semilla de mostaza amarilla; la café o negra pica más.'},
-      {t:'Reposar',x:'Retirar del fuego, tapar y reposar 30 minutos.',timer:30,ck:null,tip:null},
-      {t:'Guardar',x:'Pasar a un frasco limpio y refrigerar. Mejora al día siguiente. Usar en máximo 5 días.',timer:null,ck:null,tip:'La conservación de 2 semanas no está confirmada: usar en 5 días.'},
-    ]
-  },
-  mayotrufa:{
-    name:'Mayo Trufa',cat:'mayo',tiempo:'10 min',rendPct:1.0,invId:'mayotrufa',
-    ing:[
-      {k:'mayonesa',n:"Mayonesa Member's Mark",a:795,u:'g'},
-      {k:'miel',n:'Miel maple',a:49,u:'ml'},
-      {k:'aceite_trufa',n:'Aceite de trufa',a:116,u:'ml'},
-      {k:'sal',n:'Sal',a:22,u:'g'},
-      {k:'vinagre_arroz',n:'Vinagre de arroz',a:33,u:'ml'},
-    ],
-    steps:[
-      {t:'Combinar todos',x:'En un bowl, combinar los <span class="sq">{mayonesa} de mayonesa</span>, <span class="sq">{miel} de miel maple</span>, <span class="sq">{aceite_trufa} de aceite de trufa</span>, <span class="sq">{sal} de sal</span> y <span class="sq">{vinagre_arroz} de vinagre de arroz</span>.',timer:null,ck:null,tip:'⚠️ El aceite de trufa es el ingrediente más caro del menú ($1,125/kg). Pesar con báscula exacta siempre.'},
-      {t:'Mezclar con cuchara',x:'Mezclar con cuchara o espátula hasta homogenizar completamente. <strong>NO usar brazo de inmersión.</strong>',timer:null,ck:'Color blanco-crema con aroma intenso a trufa. Sabor: dulce de maple + umami de trufa + acidez suave.',tip:'El brazo de inmersión puede romper la emulsión de la mayonesa. Cuchara siempre para esta mayo.'},
-    ]
-  },
-  mayochipotle:{
-    name:'Mayo Chipotle',cat:'mayo',tiempo:'10 min',rendPct:1.0,invId:'mayochipotle',
-    ing:[
-      {k:'mayonesa',n:"Mayonesa Member's Mark",a:790,u:'g'},
-      {k:'chipotle',n:'Chipotle en adobo',a:80,u:'g'},
-      {k:'salsa_inglesa',n:'Salsa inglesa',a:20,u:'ml'},
-      {k:'vinagre_arroz',n:'Vinagre de arroz',a:50,u:'ml'},
-      {k:'ajo',n:'Ajo',a:60,u:'g'},
-      {k:'sal',n:'Sal',a:3,u:'g'},
-    ],
-    steps:[
-      {t:'Licuar todo',x:'Vaciar todos los ingredientes en bowl: <span class="sq">{mayonesa} mayonesa</span>, <span class="sq">{chipotle} chipotle en adobo</span>, <span class="sq">{salsa_inglesa} salsa inglesa</span>, <span class="sq">{vinagre_arroz} vinagre arroz</span>, <span class="sq">{ajo} ajo</span>, <span class="sq">{sal} sal</span>.',timer:null,ck:null,tip:null},
-      {t:'Homogenizar',x:'Licuar con brazo de inmersión hasta conseguir mezcla completamente homogénea sin grumos de chipotle visibles.',timer:null,ck:'Color café-naranja uniforme. Sabor: picante de chipotle + fondo ahumado + acidez del vinagre. Si sabe solo a mayonesa, agregar 10g más de chipotle.',tip:'Probar y ajustar. Esta mayo tiene el doble de vida útil que la de ajo negro — dura bien hasta 7 días en fridge.'},
-    ]
-  },
-  roastbeef:{
-    name:'Roast Beef Picaña',cat:'proteina',tiempo:'6h 30min',rendPct:.88,invId:'picana',
-    ing:[
-      {k:'picana',n:'Picaña',a:1000,u:'g'},
-      {k:'sal',n:'Sal',a:12,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:3,u:'g'},
-    ],
-    steps:[
-      {t:'Preparar la picaña',x:'Cortar la grasa en cuadrícula sin tocar la carne. Sazonar ambos lados con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>.',timer:null,ck:null,tip:'El corte en cuadrícula de la grasa permite que se derrita y aporte sabor durante el sellado final.'},
-      {t:'Sellar al vacío',x:'Meter la picaña en bolsa de alto vacío. Sellar por <strong>60 segundos</strong>.',timer:1,ck:null,tip:'La bolsa debe quedar sin aire visible.'},
-      {t:'Precalentar sous vide',x:'Precalentar el agua a exactamente <strong>55.5°C</strong>. ⚠️ NO a 55°C — ese 0.5° es margen de seguridad alimentaria.',timer:null,ck:'El display del Wancle debe mostrar 55.5°C estable durante al menos 2 minutos antes de agregar la carne.',tip:null},
-      {t:'Cocinar sous vide 6 horas',x:'Sumergir la bolsa completamente. Cocinar por <strong>6 horas exactas</strong>.',timer:360,ck:'El agua DEBE mantenerse a 55.5°C todo el tiempo.',tip:'Pon la tapa al contenedor para evitar evaporación.'},
-      {t:'Retirar y secar',x:'Retirar la bolsa. Abrir, tirar líquidos de cocción. Secar la picaña completamente con servitoallas por todos los lados.',timer:null,ck:null,tip:'Secar bien es CRÍTICO para la costra. Cualquier humedad arruina el sellado.'},
-      {t:'Sellar en sartén',x:'Calentar sartén de hierro fundido al máximo hasta que humee. Sellar por todos los lados, <strong>90 a 120 segundos por lado</strong>.',timer:2,ck:'Costra café oscura uniforme. Interior rosado-rojo brillante.',tip:'El sartén DEBE humear antes de agregar la carne.'},
-      {t:'Enfriar y refrigerar',x:'Meter en bolsa ziploc y enfriar en baño maría inverso (agua con mucho hielo). Refrigerar.',timer:null,ck:'La carne debe alcanzar menos de 4°C antes de refrigerar. Usar máximo 3 días si ya está cortada, 3 días entera.',tip:null},
-    ]
-  },
-  vaciosv:{
-    name:'Vacío Sous Vide',cat:'proteina',tiempo:'8-10h',rendPct:.90,invId:'vacio',
-    ing:[
-      {k:'vacio_raw',n:'Vacío',a:1000,u:'g'},
-      {k:'sal',n:'Sal',a:12,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:3,u:'g'},
-    ],
-    steps:[
-      {t:'Sazonar el vacío',x:'Sazonar ambos lados con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>. Masajear bien.',timer:null,ck:null,tip:'El vacío tiene mucha superficie — cubre todos los lados incluyendo los bordes.'},
-      {t:'Sellar al vacío',x:'Meter en bolsa de alto vacío. Sellar por <strong>60 segundos</strong>.',timer:1,ck:null,tip:null},
-      {t:'Precalentar sous vide',x:'Precalentar el agua a exactamente <strong>55.5°C</strong>.',timer:null,ck:'55.5°C estable antes de agregar la carne.',tip:null},
-      {t:'Cocinar sous vide 8-10 horas',x:'Sumergir completamente. Cocinar por <strong>mínimo 8 horas, máximo 10 horas</strong>.',timer:480,ck:'Temperatura del agua: 55.5°C constante. El tiempo extra (hasta 10h) mejora la terneza.',tip:'El vacío es más fibroso que la picaña — las 8-10 horas son necesarias para ablandar las fibras.'},
-      {t:'Retirar y secar',x:'Retirar, abrir bolsa, tirar líquidos. Secar completamente con servitoallas.',timer:null,ck:null,tip:'El vacío suelta más líquido que la picaña — secar bien.'},
-      {t:'Sellar en sartén',x:'Sartén de hierro fundido al máximo. Sellar <strong>90-120 segundos por lado</strong>.',timer:2,ck:'Costra café oscura. Interior rosado.',tip:null},
-      {t:'Rebanar y enfriar',x:'Rebanar en cortes delgados de 2-3mm. Enfriar en baño maría inverso. Refrigerar.',timer:null,ck:'Rebanadas de 2-3mm para que entren bien en la baguette.',tip:'Puedes porcionar en bolsas de 100g para tener todo listo al momento del ensamblaje.'},
-    ]
-  },
-  polloempanizado:{
-    // Rendimiento medido por Andres (nov 2026): 1 kg de pechuga cruda queda en ~900 g cocida, pero ya empanizada pesa prácticamente lo mismo que cruda.
-    // Por eso rinde 600 g por cada 600 g de pechuga: huevo, agua y crema NO suman peso al producto.
-    // Empanizado medido por Andres (30 nov 2026): 60 g de corn flakes, 2 huevos, 40 ml de crema y un chorrito de agua mineral
-    // alcanzan para ~600 g de pechuga o más. Harina sin dato nuevo: se deja la misma cantidad (30 g) para todo el lote.
-    name:'Pollo Empanizado (Corn Flakes)',cat:'proteina',tiempo:'20 min',rendPct:.90,rindeG:600,invId:'pollo',
-    ing:[
-      {k:'pechuga_pollo',n:'Pechuga de pollo sin hueso',a:600,u:'g'},
-      {k:'corn_flakes',n:'Corn flakes triturados',a:60,u:'g'},
-      {k:'harina',n:'Harina',a:30,u:'g'},
-      {k:'huevo',n:'Huevo (2 piezas)',a:100,u:'g'},
-      {k:'agua_mineral',n:'Agua mineral (un chorrito)',a:30,u:'ml'},
-      {k:'crema_batir',n:'Crema para batir',a:40,u:'ml'},
-      {k:'sal',n:'Sal',a:10,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:5,u:'g'},
-      {k:'aceite_freir',n:'Aceite canola/soya (para freír)',a:200,u:'ml'},
-    ],
-    steps:[
-      {t:'Estandarizar grosor',x:'Verificar que la pechuga tenga grosor uniforme de ~1.5cm. Si es más gruesa, aplanar con mallet o cuchillo.',timer:null,ck:null,tip:'Grosor uniforme = cocción pareja. Pechugas de distinto grosor se queman por fuera antes de cocinarse adentro.'},
-      {t:'Triturar los corn flakes',x:'Triturar <span class="sq">{corn_flakes} de corn flakes</span> hasta obtener hojuelas irregulares — <strong>no polvo</strong>.',timer:null,ck:'Textura de migas gruesas irregulares. Si queda polvo, pierde el crunch característico.',tip:'Tritúralos en bolsa con rodillo para controlar el tamaño. Los trozos irregulares son los que dan la textura.'},
-      {t:'Preparar la mezcla húmeda',x:'Batir <span class="sq">{huevo} de huevo</span> con <span class="sq">{agua_mineral} de agua mineral</span> y <span class="sq">{crema_batir} de crema para batir</span>. Sazonar con <span class="sq">{sal} de sal</span> y <span class="sq">{pimienta} de pimienta</span>.',timer:null,ck:'Mezcla homogénea, ligeramente espumosa por el agua mineral.',tip:'El agua mineral aporta burbujas que hacen el empanizado más ligero y crujiente. La crema da riqueza y ayuda a que adhiera.'},
-      {t:'Montar la estación (3 bowls)',x:'Bowl 1: <span class="sq">{harina} de harina</span>. Bowl 2: la mezcla húmeda. Bowl 3: los corn flakes triturados.',timer:null,ck:null,tip:null},
-      {t:'Empanizar',x:'Pasar la pechuga por <strong>harina</strong> (cubrir todo, sacudir exceso) → <strong>mezcla húmeda</strong> → <strong>corn flakes</strong>, presionando firme para que se adhieran bien por todos lados.',timer:null,ck:'Cobertura completa y gruesa de hojuelas, sin zonas descubiertas.',tip:'Presiona con la palma para incrustar las hojuelas. Entre más cobertura, más crunch.'},
-      {t:'Calentar aceite',x:'Calentar aceite a <strong>~170°C</strong>. Verificar: agregar unas migas, si burbujean activamente está listo. Si humea, está muy caliente.',timer:null,ck:null,tip:'Los corn flakes se doran más rápido que el pan molido. Vigila de cerca y baja un poco la temperatura si es necesario.'},
-      {t:'Freír hasta dorar',x:'Freír hasta dorado profundo, <strong>4-6 minutos</strong> según el grosor. No mover hasta que se suelte sola.',timer:5,ck:'Exterior dorado uniforme y muy crujiente. Interior completamente cocido sin partes rosas.',tip:'Si el exterior se quema antes de cocinarse por dentro, el aceite está muy caliente.'},
-      {t:'Retirar y escurrir',x:'Retirar a papel absorbente o rejilla. Usar de inmediato para conservar el crunch.',timer:null,ck:null,tip:'La rejilla es mejor que el papel: evita que el vapor reblandezca la base.'},
-    ]
-  },
-  
-mantequillaentrecot:{
-    name:'Mantequilla Entrecôt (Café de París)',cat:'mayo',tiempo:'40 min',rendPct:.95,invId:'mantequillaentrecot',
-    ing:[
-      {k:'mantequilla',n:'Mantequilla (para espumar)',a:220,u:'g'},
-      {k:'mantequilla',tok:'mantequilla_sudar',n:'Mantequilla (para sudar)',a:10,u:'g'},
-      {k:'echalote_raw',n:'Echalote (láminas finas)',a:310,u:'g'},
-      {k:'aceite_oliva',n:'Aceite de oliva (2 cucharadas)',a:28,u:'ml'},
-      {k:'nuez',n:'Nuez pecana (TOSTAR antes)',a:33,u:'g'},
-      {k:'sardinas',n:'Sardinas (sin huesos)',a:80,u:'g'},
-      {k:'alcaparras',n:'Alcaparras',a:50,u:'g'},
-      {k:'mostaza_dijon',n:'Mostaza Dijon',a:20,u:'g'},
-      {k:'huevo',n:'Huevo (solo yema)',a:50,u:'g'},
-      {k:'limon',n:'Limón amarillo (jugo)',a:50,u:'ml'},
-      {k:'salsa_inglesa',n:'Salsa inglesa',a:20,u:'ml'},
-      {k:'albahaca',n:'Albahaca',a:8,u:'g'},
-      {k:'perejil',n:'Perejil',a:14,u:'g'},
-    ],
-    steps:[
-      {t:'Atemperar la mantequilla',x:'Sacar <span class="sq">{mantequilla} de mantequilla</span> del refrigerador y dejarla a temperatura ambiente hasta que llegue a <strong>18-22°C</strong> y se pueda batir.',timer:null,ck:'La mantequilla cede al presionarla con el dedo pero NO está derretida ni aceitosa.',tip:'⚠️ NUNCA meter al microondas. Si se derrite aunque sea un poco, ya no espuma y la emulsión se rompe. Este paso no se puede apurar.'},
-      {t:'Tostar las nueces',x:'En sartén seca, tostar los <span class="sq">{nuez} de nuez</span> a fuego medio 5 minutos hasta color marrón oscuro y aroma intenso. Reservar.',timer:5,ck:'Color marrón oscuro sin quemarse. Aroma a nuez tostada intenso.',tip:'⚠️ Pasan de tostadas a quemadas muy rápido. No las dejes solas — si se queman, el amargor arruina toda la mantequilla.'},
-      {t:'Sudar los echalotes',x:'En sartén, calentar <span class="sq">{aceite_oliva} de aceite de oliva</span> (2 cucharadas) más <span class="sq">{mantequilla_sudar} de mantequilla</span>. Agregar <span class="sq">{echalote_raw} de echalote</span> en láminas finas y sudar a fuego bajo.',timer:6,ck:'Echalotes suaves y translúcidos. SIN color dorado.',tip:'Mover poco. Si se doran, aportan amargor y manchan el color final de la mantequilla.'},
-      {t:'Batir la mantequilla hasta espumar',x:'En un bowl, batir los <span class="sq">{mantequilla} de mantequilla atemperada</span> hasta que <strong>espume</strong>: debe verse pálida, aireada y con volumen.',timer:null,ck:'Color amarillo pálido, textura aireada tipo crema batida. Si sigue densa y amarilla intensa, falta batir.',tip:'Este espumado es lo que da la textura ligera. Con batidora de mano toma 3-5 min a velocidad media-alta.'},
-      {t:'Licuar la base de sabor',x:'A la licuadora (vaso de PLÁSTICO): <span class="sq">{sardinas} sardinas sin huesos</span>, <span class="sq">{alcaparras} alcaparras</span>, <span class="sq">{mostaza_dijon} mostaza Dijon</span>, <span class="sq">{huevo} yemas</span>, <span class="sq">{limon} jugo de limón</span>, <span class="sq">{salsa_inglesa} salsa inglesa</span>, <span class="sq">{albahaca} albahaca</span>, <span class="sq">{perejil} perejil</span>, la nuez tostada y los echalotes sudados. Licuar hasta pasta homogénea.',timer:null,ck:null,tip:'⚠️ Vaso de PLÁSTICO para licuar caliente. El vidrio puede romperse con el choque térmico.'},
-      {t:'Colar (opcional)',x:'Si se quiere una textura más homogénea, <strong>colar la mezcla verde</strong> para retirar fibras antes de integrarla.',timer:null,ck:null,tip:'Colar da un acabado más fino y un color más limpio. Es opcional pero se nota en el resultado final.'},
-      {t:'Integrar con la mantequilla espumada',x:'Incorporar la pasta al bowl con la <strong>mantequilla espumada</strong>. Integrar con <strong>miserable (espátula)</strong> con movimientos envolventes hasta que quede bien integrado.',timer:null,ck:'Color beige-dorado con toques verdes (NO verde sólido). Textura aireada y homogénea, sin vetas.',tip:'No uses licuadora ni batidora aquí — romperías el aire que le diste a la mantequilla. Se conserva hasta 2 semanas en refrigeración.'},
-    ]
-  },
-  
-mayodip:{
-    name:'Mayo French Dip',cat:'mayo',tiempo:'15 min',rendPct:1.0,invId:'mayodip',
-    ing:[
-      {k:'mayonesa',n:'Mayonesa Member\'s Mark',a:890,u:'g'},
-      {k:'eneldo',n:'Eneldo (picado fino)',a:31,u:'g'},
-      {k:'ajo',n:'Ajo',a:20,u:'g'},
-      {k:'mostaza_dijon',n:'Mostaza Dijon Maille',a:62,u:'g'},
-      {k:'salsa_inglesa',n:'Salsa inglesa',a:20,u:'ml'},
-      {k:'vinagre_arroz',n:'Vinagre de arroz',a:52,u:'ml'},
-      {k:'sal',n:'Sal',a:5,u:'g'},
-      {k:'pimienta',n:'Pimienta',a:1,u:'g'},
-    ],
-    steps:[
-      {t:'Picar aromáticos',x:'Picar los <span class="sq">{eneldo} de eneldo</span> finamente. Picar o rallar con microplane los <span class="sq">{ajo} de ajo</span>.',timer:null,ck:null,tip:'Usar microplane para el ajo da una textura más fina que se integra mejor en la mayo.'},
-      {t:'Combinar y mezclar',x:'En bowl combinar TODOS los ingredientes y mezclar hasta homogenizar completamente.',timer:null,ck:'Sabor: tangy + herbáceo + mostaza. Perfectamente balanceado. Si domina la mostaza, agregar 10g más de mayonesa.',tip:'Esta mayo dura mínimo 5 días, hasta 7. Probar al 5to día para asegurar calidad antes de usar.'},
-    ]
-  }
-};
+// ----- Recetario: recetas, pasos, ratios, gramajes, equivalencias, extras y armado ya NO vienen en el código público.
+// Viven en Supabase (tabla fondo_recetario, supabase/018; solo la leen los socios) y se guardan en el celular al entrar.
+// Sin él la app abre, pero sin recetas: al entrar con internet lo baja y recarga sola.
+const RECETARIO=(()=>{ try{ const c=JSON.parse(localStorage.getItem('fondo_recetario')||'null'); if(c&&c.version&&c.datos&&c.datos.R) return c; }catch(e){} return null; })();
+const REC_DATOS=RECETARIO?RECETARIO.datos:{};
+function recCopia(k,def){ const v=REC_DATOS[k]; return v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):def; }
+const R = recCopia('R',{});
 
 // ================================================================
 // INSUMOS (materias primas + preparados)
@@ -2193,41 +1694,10 @@ function recetaARatios(rk,alias){
 }
 // Lo que rinde una receta a 1x: rendimiento medido (rindeG) o masa de ingredientes × rendPct
 function rindeReceta(rk){ const rec=R[rk]; if(!rec) return 0; if(rec.rindeG>0) return rec.rindeG; return rec.ing.reduce((s,i)=>(i.u==='g'||i.u==='ml')?s+i.a:s,0)*(rec.rendPct||1); }
-const RECIPE_INSUMOS = {
-  aupoivre: recetaARatios('aupoivre',{echalote:'echalote_raw'}),      // sale de la receta del Recetario (antes: 43 % más mantequilla)
-  salsavodka: recetaARatios('salsavodka',{cebolla:'cebolla_raw'}),
-  caldo: [{id:'aceite_oliva',ratio:0.04},{id:'cebolla_morada',ratio:0.25},{id:'zanahoria',ratio:0.25},{id:'apio',ratio:0.15},{id:'ajo',ratio:0.02},{id:'tomillo',ratio:0.004},{id:'laurel',ratio:0.004},{id:'pimienta',ratio:0.003},{id:'vino_blanco',ratio:0.14},{id:'caldo_pollo',ratio:1.7},{id:'sal',ratio:0.005}],
-  cebolla: recetaARatios('cebolla',{cebolla:'cebolla_raw'}),
-  echalote: [{id:'echalote_raw',ratio:1.0},{id:'harina',ratio:0.3},{id:'aceite_freir',ratio:0.4}],
-  dip: [{id:'picana',ratio:1.0},{id:'sal',ratio:0.012},{id:'pimienta',ratio:0.003}],
-  entrecot: [{id:'vacio_raw',ratio:1.0},{id:'sal',ratio:0.012},{id:'pimienta',ratio:0.003}],
-  poivre: [{id:'vacio_raw',ratio:1.0},{id:'sal',ratio:0.012},{id:'pimienta',ratio:0.003}],
-  pulledporkbase: recetaARatios('pulledporkbase',{cebolla:'cebolla_raw'}),   // sale de la receta del Recetario
-  mayonegra: recetaARatios('mayonegra'),
-  caviarmostaza: recetaARatios('caviarmostaza',{agua:null}),
-  cebollafrita: recetaARatios('cebollafrita',{cebolla:'cebolla_raw'}),
-  colmorada: recetaARatios('colmorada',{cebolla:'cebolla_raw',clavo:null,canela:null}),
-  mayoajneg: [{id:'mayonesa',ratio:0.945},{id:'ajo_negro',ratio:0.03},{id:'vinagre_arroz',ratio:0.02},{id:'sal',ratio:0.005}],
-  mayotrufa: [{id:'mayonesa',ratio:0.795},{id:'miel',ratio:0.049},{id:'aceite_trufa',ratio:0.116},{id:'sal',ratio:0.022},{id:'vinagre_arroz',ratio:0.033}],
-  mayochipotle: [{id:'mayonesa',ratio:0.79},{id:'chipotle',ratio:0.08},{id:'salsa_inglesa',ratio:0.02},{id:'vinagre_arroz',ratio:0.05},{id:'ajo',ratio:0.06},{id:'sal',ratio:0.003}],
-  mayodip: [{id:'eneldo',ratio:0.031},{id:'ajo',ratio:0.02},{id:'mayonesa',ratio:0.89},{id:'mostaza_dijon',ratio:0.062},{id:'salsa_inglesa',ratio:0.02},{id:'vinagre_arroz',ratio:0.052},{id:'sal',ratio:0.005},{id:'pimienta',ratio:0.001}],
-  mantequillaentrecot: [{id:'mantequilla',ratio:0.23},{id:'echalote_raw',ratio:0.31},{id:'aceite_oliva',ratio:0.028},{id:'nuez',ratio:0.033},{id:'sardinas',ratio:0.08},{id:'alcaparras',ratio:0.05},{id:'mostaza_dijon',ratio:0.02},{id:'huevo',ratio:0.05},{id:'limon',ratio:0.05},{id:'salsa_inglesa',ratio:0.02},{id:'albahaca',ratio:0.008},{id:'perejil',ratio:0.014}],
-  roastbeef: [{id:'picana',ratio:1.0},{id:'sal',ratio:0.012},{id:'pimienta',ratio:0.003}],
-  vaciosv: [{id:'vacio_raw',ratio:1.0},{id:'sal',ratio:0.012},{id:'pimienta',ratio:0.003}],
-  pulledpork: [{id:'espaldilla',ratio:1.0},{id:'aceite_oliva',ratio:0.04},{id:'mostaza',ratio:0.036},{id:'sal',ratio:0.013},{id:'pimienta',ratio:0.003},{id:'cebolla_raw',ratio:0.18},{id:'zanahoria',ratio:0.14},{id:'apio',ratio:0.10},{id:'ajo',ratio:0.01},{id:'romero',ratio:0.01},{id:'laurel',ratio:0.01},{id:'vino_blanco',ratio:0.19},{id:'pure_tomate',ratio:0.11},{id:'caldo_pollo',ratio:0.76},{id:'vinagre_manzana',ratio:0.07},{id:'azucar_morena',ratio:0.09}],
-  vodka: recetaARatios('polloempanizado',{aceite_freir:null}).concat([{id:'aceite_freir',ratio:3/120}]),   // aceite: ~3 ml absorbidos por cada 120 g de pechuga (estimado)
-  polloempanizado: recetaARatios('polloempanizado',{aceite_freir:null}).concat([{id:'aceite_freir',ratio:3/120}]),   // aceite: ~3 ml absorbidos por cada 120 g de pechuga (estimado)
-};
+const RECIPE_INSUMOS = recCopia('RECIPE_INSUMOS',{});
 
 // Equivalencias en gramos por baguette (editable desde Config)
-const DEFAULT_EQUIV = {
-  picana:140, caldo:200, cebolla:70,
-  vacio:100, aupoivre:94,
-  pulledpork:140,
-  salsavodka:150, pollo:130,
-  mayoajneg:40, mayodip:40, mayotrufa:16, mayochipotle:14, mayonegra:22, caviarmostaza:10,
-  echalote:30, mantequillaentrecot:42,
-};
+const DEFAULT_EQUIV = recCopia('EQUIV',{});
 
 // Qué baguettes lleva cada producto: sale de los gramajes (prodBaguettes), ya no de una lista fija
 
@@ -2585,6 +2055,7 @@ async function initSB(){
     seedPrices();
 
     await cargarSocios();
+    await revisarRecetarioEnSync();
     // Ledger de movimientos (supabase/011): si existe, primero se suben los pendientes y luego se lee el stock
     try{ const {error:eM}=await sb.from('fondo_movimientos').select('id').limit(1); _ledger=!eM; }catch(e){ _ledger=false; }
     if(_ledger) await subirMovPend();
@@ -2668,10 +2139,6 @@ async function initSB(){
     if(_cloudFinVer<5){ applyPriceBookV5(); saveS(); _cloudFinVer=5; pushPriceBook(); }
     // v6: pulled pork nuevo y papas con pulled pork (200 g + 150 g, precio por canal)
     if(_cloudFinVer<6){ applyPriceBookV6(); saveS(); _cloudFinVer=6; pushPriceBook(); }
-    // v7: composición nueva de baguettes. Espera a que entre Andres para no marcar la versión sin subir los gramajes.
-    if(_cloudFinVer<7&&S.activeUser==='Andres'){ applyCosteoV7(); _asCache=null; _oiCache=null; saveS(); _cloudFinVer=7; saveCfgToDB('fin',S.fin); subirCfgCosto('bagGramajes'); subirCfgCosto('empaques'); }
-    // v8: quesos, salsas 80 ml, Entrecôt sin echalote, papas (aceite y sal), cebolla $15/kg y precios nuevos (solo con Andres)
-    if(_cloudFinVer<8&&S.activeUser==='Andres'){ applyCosteoV8(); _asCache=null; _oiCache=null; saveS(); _cloudFinVer=8; saveCfgToDB('fin',S.fin); subirCfgCosto('bagGramajes'); subirCfgCosto('salePrices'); saveCfgToDB('papasCfg',S.papasCfg); setPrecioManual('cebolla_raw',15,'Promedio confirmado por Andres (nov 2026)'); setPrecioManual('espaldilla',81,'Precio confirmado por Andres (nov 2026)'); }
     // v9 (24 nov 2026, datos de Andres): Papas Fondo con 120 g de pulled pork; mayonesa Member's Mark, crema Alpura y bolsa de papas a $1.60
     if(_cloudFinVer<9&&S.activeUser==='Andres'){ S.papasCfg={...(S.papasCfg||{}),ppG:120}; S.fin={...finCfg(),ver:9}; _asCache=null; _oiCache=null; saveS(); _cloudFinVer=9; saveCfgToDB('fin',S.fin); saveCfgToDB('papasCfg',S.papasCfg); setPrecioManual('mayonesa',83.28,"Member's Mark 3.35 kg a $279 (nov 2026)"); setPrecioManual('crema_lyncott',77.29,'Crema Alpura 900 ml a $69.56 (nov 2026)'); setPrecioManual('bolsa_papas',1.6,'Bolsa de papas a $1.60 (nov 2026)'); }
     // v10 (24 nov 2026): col lombarda $36 la pieza de ~1.5 kg y aceite de canola $27.80/L
@@ -4020,6 +3487,7 @@ function loginAs(name){
   // Setear como usuario por defecto en todos los contextos
   S.users = {entrada:name, salida:name, reg:name, insEntrada:name};
   _miCorreo = SOCIO_EMAIL[name]||null; renderUserChips();
+  if(!RECETARIO) setTimeout(()=>showToast('Sin recetario en este celular: conéctate a internet, cierra y vuelve a abrir la app.'),900);
   // Actualizar chips en todos los modales
   document.querySelectorAll('.chip').forEach(c=>{
     c.classList.toggle('on', c.textContent===name);
@@ -4060,6 +3528,27 @@ function aplicarSocios(lista){
   SOCIOS.filter(x=>x.activo).forEach(x=>{ SOCIO_EMAIL[x.nombre]=x.email; });
   try{ localStorage.setItem('fondo_socios',JSON.stringify(SOCIOS)); }catch(e){}
   renderLoginSocios(); renderUserChips();
+}
+// Recetario (supabase/018): compara la versión y, si cambió o no hay copia, lo baja y lo guarda en el celular.
+// Devuelve 'nuevo' (bajó uno), 'igual' o 'sin' (no se pudo: sin internet o falta el 018).
+async function revisarRecetario(){
+  const sb=getSB(); if(!sb) return 'sin';
+  try{
+    const {data:v,error}=await sb.from('fondo_recetario').select('version').eq('id',1);
+    if(error||!Array.isArray(v)||!v.length) return 'sin';
+    if(RECETARIO&&RECETARIO.version===v[0].version) return 'igual';
+    const {data,error:e2}=await sb.from('fondo_recetario').select('version,datos').eq('id',1);
+    const d=!e2&&Array.isArray(data)&&data[0];
+    if(!d||!d.datos||!d.datos.R) return 'sin';
+    localStorage.setItem('fondo_recetario',JSON.stringify({version:d.version,datos:d.datos}));
+    return 'nuevo';
+  }catch(e){ return 'sin'; }
+}
+function borrarRecetarioLocal(){ try{ localStorage.removeItem('fondo_recetario'); }catch(e){} }
+let _recAvisado=false;
+async function revisarRecetarioEnSync(){
+  const r=await revisarRecetario();
+  if(r==='nuevo'&&!_recAvisado){ _recAvisado=true; showToast(RECETARIO?'Se actualizó el recetario. Cierra y vuelve a abrir la app para verlo.':'Ya se bajó el recetario. Cierra y vuelve a abrir la app.'); }
 }
 function nombrePorCorreo(email){ email=String(email||'').trim().toLowerCase(); return Object.keys(SOCIO_EMAIL).find(k=>SOCIO_EMAIL[k]===email)||null; }
 function renderLoginSocios(){
@@ -4193,11 +3682,13 @@ async function doLogin(){
     await cargarSocios();
     const n=nombrePorCorreo(data.user.email||email);
     if(!n){ try{ await sb.auth.signOut(); }catch(e){} err.textContent='Ese correo no está activo como socio. Habla con Andres.'; return; }
+    if(!RECETARIO&&await revisarRecetario()==='nuevo'){ location.reload(); return; }
     loginAs(n);
   }catch(e){ err.textContent='No se pudo iniciar sesión. Intenta otra vez.'; }
   finally{ c.disabled=false; if(c.style.display!=='none'&&!c.value) c.focus(); }
 }
 async function doLogout(){
+  borrarRecetarioLocal();
   try{ const sb=getSB(); if(sb) await sb.auth.signOut(); }catch(e){}
   location.reload();
 }
@@ -4229,7 +3720,9 @@ async function tryRestoreSession(){
     const u=data&&data.session&&data.session.user; if(!u) return;
     let n=nombrePorCorreo(u.email);
     if(!n){ await cargarSocios(); n=nombrePorCorreo(u.email); }
-    if(n) loginAs(n);
+    if(!n) return;
+    if(!RECETARIO&&await revisarRecetario()==='nuevo'){ location.reload(); return; }
+    loginAs(n);
   }catch(e){}
 }
 document.addEventListener('DOMContentLoaded',tryRestoreSession);
@@ -5013,12 +4506,7 @@ function perGramoReceta(rk){
 }
 function toInsBaseF(id,g){ const z=INS_PZA[id]; return (z&&z.eq>0)?g/z.eq:g; }   // como toInsBase, sin redondear
 // Extras que venden las plataformas. g:null = gramaje sin definir (TODO Andres): no se descuenta y se avisa.
-const VENTA_EXTRAS={
-  extra_mantequilla:{n:'Mantequilla Café de París (extra)',comps:[{id:'mantequillaentrecot',g:40}]},
-  extra_salsavodka:{n:'Salsa vodka (extra)',comps:[{id:'salsavodka',g:50}]},
-  papas_poivre:{n:'Papas con salsa Poivre',papas:'clasica',comps:[{id:'aupoivre',g:50}]},
-  papas_mantequilla:{n:'Papas con mantequilla Café de París',papas:'clasica',comps:[{id:'mantequillaentrecot',g:40}]},
-};
+const VENTA_EXTRAS=recCopia('VENTA_EXTRAS',{});
 const VENTA_EXTRAS_BASE=JSON.parse(JSON.stringify(VENTA_EXTRAS));
 // Expande los productos de una venta:
 //   prod    = producto preparado que sale (vacío, salsas, mayos…): es lo que la venta descuenta del producto final
@@ -6877,54 +6365,10 @@ function _histDateKey(h){ return h.ts ? new Date(h.ts).toDateString() : ''; }
 // ================================================================
 // Orden exacto de ensamblaje por baguette. compId enlaza al gramaje editable.
 // color = color de la capa en la ilustración. type: bread|spread|cheese|meat|sauce|topping|side|action
-const ASSEMBLY = {
-  dip:[
-    {compId:'pan',n:'Pan baguette',type:'bread',color:'#d9a441',note:'Cortar a lo largo sin separar del todo. Tostar ligeramente si se desea.'},
-    {compId:'mayodip',n:'Mayonesa French Dip',type:'spread',color:'#e8e0c0',note:'Untar en ambas caras internas del pan.'},
-    {compId:'queso_gouda',n:'Queso gouda',type:'cheese',color:'#f0c14b',note:'Rebanadas sobre la base.'},
-    {compId:'picana',n:'Picaña sous vide',type:'meat',color:'#8a3324',note:'Rebanada fina, repartida a lo largo del pan.'},
-    {compId:'cebolla',n:'Cebolla caramelizada',type:'topping',color:'#5a3a1a',note:'Coronar sobre la carne.'},
-    {compId:null,n:'Gratinar',type:'action',color:'#c9a24b',note:'Soplete o salamandra para fundir el queso.'},
-    {compId:'caldo',n:'Consomé dorado',type:'side',color:'#7a4a1a',note:'SIEMPRE aparte, caliente, para dippear. Nunca dentro de la caja.'},
-    {compId:'papas_caja',n:'Papas incluidas',type:'inbox',color:'#e0b84a',note:'Van dentro de la caja, junto al baguette. Sin bolsita. Recién fritas y con su rub de sal, pimienta y perejil.'},
-  ],
-  entrecot:[
-    {compId:'pan',n:'Pan baguette',type:'bread',color:'#d9a441',note:'Cortar a lo largo.'},
-    {compId:'vacio',n:'Vacío sous vide',type:'meat',color:'#7a2e22',note:'Rebanado delgado.'},
-    {compId:'mantequillaentrecot',n:'Mantequilla Café de París',type:'sauce',color:'#cdb86a',note:'Verter caliente sobre la carne — se derrite y escurre.'},
-    {compId:'papas_top',n:'Papas a la francesa',type:'topping',color:'#e0b84a',note:'Sobre la carne y la mantequilla, recién fritas con su rub.'},
-    {compId:'papas_caja',n:'Papas incluidas',type:'inbox',color:'#e0b84a',note:'Van dentro de la caja, junto al baguette. Sin bolsita. Recién fritas y con su rub de sal, pimienta y perejil.'},
-  ],
-  poivre:[
-    {compId:'pan',n:'Pan baguette',type:'bread',color:'#d9a441',note:'Cortar a lo largo.'},
-    {compId:'mayoajneg',n:'Mayonesa ajo negro',type:'spread',color:'#3a3030',note:'Untar en la cara inferior.'},
-    {compId:'vacio',n:'Vacío sous vide',type:'meat',color:'#7a2e22',note:'Rebanado delgado.'},
-    {compId:'aupoivre',n:'Salsa Au Poivre',type:'sauce',color:'#cbb89a',note:'Verter caliente sobre la carne.'},
-    {compId:'arugula',n:'Arúgula fresca',type:'topping',color:'#4a7a3a',note:'Sobre la salsa.'},
-    {compId:'cebolla_frita',n:'Cebolla frita',type:'topping',color:'#b8823c',note:'Coronar al final.'},
-    {compId:'papas_caja',n:'Papas incluidas',type:'inbox',color:'#e0b84a',note:'Van dentro de la caja, junto al baguette. Sin bolsita. Recién fritas y con su rub de sal, pimienta y perejil.'},
-  ],
-  pulledpork:[
-    {compId:'pan',n:'Pan baguette',type:'bread',color:'#d9a441',note:'Cortar a lo largo.'},
-    {compId:'mayonegra',n:'Mayonesa negra',type:'spread',color:'#3a3030',note:'Untar en la cara inferior.'},
-    {compId:'pulledpork',n:'Pulled pork deshebrado',type:'meat',color:'#9a5a2a',note:'Repartir generosamente.'},
-    {compId:'queso_parm',n:'Queso parmesano',type:'cheese',color:'#ede0b0',note:'Rallar o en lascas por encima.'},
-    {compId:'caviarmostaza',n:'Caviar de semilla de mostaza',type:'topping',color:'#c9a24b',note:'Un toque para coronar.'},
-    {compId:'papas_caja',n:'Papas incluidas',type:'inbox',color:'#e0b84a',note:'Van dentro de la caja, junto al baguette. Sin bolsita. Recién fritas y con su rub de sal, pimienta y perejil.'},
-  ],
-  vodka:[
-    {compId:'pan',n:'Pan baguette',type:'bread',color:'#d9a441',note:'Cortar a lo largo.'},
-    {compId:'mayoajneg',n:'Mayonesa ajo negro',type:'spread',color:'#3a3030',note:'Untar en la cara inferior.'},
-    {compId:'queso_provolone',n:'Queso provolone',type:'cheese',color:'#f3dc9a',note:'Rebanadas sobre la base.'},
-    {compId:'pollo',n:'Pollo empanizado',type:'meat',color:'#c89a4a',note:'Entero o partido a la mitad.'},
-    {compId:'salsavodka',n:'Salsa vodka',type:'sauce',color:'#c4564a',note:'Verter caliente sobre el pollo.'},
-    {compId:'cebolla',n:'Cebolla caramelizada',type:'topping',color:'#5a3a1a',note:'Coronar encima.'},
-    {compId:'papas_caja',n:'Papas incluidas',type:'inbox',color:'#e0b84a',note:'Van dentro de la caja, junto al baguette. Sin bolsita. Recién fritas y con su rub de sal, pimienta y perejil.'},
-  ],
-};
+const ASSEMBLY = recCopia('ASSEMBLY',{});
 let _armadoBag='entrecot';
 let _armadoStep=0;
-Object.keys(ASSEMBLY).forEach(k=>{ ASSEMBLY[k].push({compId:null,n:'Cerrar la caja',type:'pack',color:'#b98c4c',note:'Baja la tapa del baguette, cierra la caja con las papas dentro y pon el sticker circular al centro y el alargado en el cierre. Lo que va aparte, en su contenedor.'}); });
+// "Cerrar la caja" ya viene al final de cada armado en el recetario (y PASO_CIERRE lo agrega a las baguettes nuevas)
 
 function getGramaje(bagKey,compId){
   if(!compId) return null;
@@ -7053,101 +6497,7 @@ function renderDashCharts(){
 }
 
 // Gramajes por baguette (editables desde Config)
-const DEFAULT_BAG_GRAMAJES = {
-  dip:[
-    {id:'picana',n:'Picaña Sous Vide',g:95},
-    {id:'caldo',n:'Caldo French Dip',g:250},
-    {id:'cebolla',n:'Cebolla Caramelizada',g:70},
-    {id:'mayodip',n:'Mayo French Dip',g:35},
-    {id:'papas_caja',n:'Papas incluidas (en la caja)',g:100},
-    {id:'bolsa_papas',n:'Bolsa de papas',g:1},
-    {id:'pan',n:'Pan Baguette',g:1},
-  ],
-  // Composición confirmada por Andres (nov 2026). Papas en gramos FRITOS; contenedor y bolsa de papas en piezas.
-  // Todas llevan 100 g de papas incluidas con su bolsa; el Entrecôt lleva además 80 g dentro de la baguette.
-  // El papel aluminizado, la caja y los stickers (1 por baguette) van en Empaques, iguales para todas.
-  entrecot:[
-    {id:'vacio',n:'Vacío Sous Vide',g:90},
-    {id:'mantequillaentrecot',n:'Mantequilla Café de París',g:40},
-    {id:'papas_top',n:'Papas dentro de la baguette',g:80},
-    {id:'papas_caja',n:'Papas incluidas',g:100},
-    {id:'bolsa_papas',n:'Bolsa de papas',g:1},
-    {id:'pan',n:'Pan Baguette',g:1},
-  ],
-  poivre:[
-    {id:'vacio',n:'Vacío Sous Vide',g:90},
-    {id:'aupoivre',n:'Salsa Au Poivre',g:80},
-    {id:'cebolla_frita',n:'Cebolla Frita',g:30},
-    {id:'arugula',n:'Arúgula',g:10},
-    {id:'mayoajneg',n:'Mayo Ajo Negro',g:40},
-    {id:'papas_caja',n:'Papas incluidas',g:100},
-    {id:'bolsa_papas',n:'Bolsa de papas',g:1},
-    {id:'contenedor',n:'Contenedor',g:1},
-    {id:'pan',n:'Pan Baguette',g:1},
-  ],
-  pulledpork:[
-    {id:'pulledpork',n:'Pulled Pork',g:120},
-    {id:'queso_parm',n:'Queso Parmesano',g:15},
-    {id:'mayoajneg',n:'Mayo Ajo Negro',g:40},
-    {id:'colmorada',n:'Col Lombarda con Manzana',g:35},
-    {id:'caviarmostaza',n:'Caviar de semilla de mostaza',g:15},
-    {id:'papas_caja',n:'Papas incluidas',g:100},
-    {id:'bolsa_papas',n:'Bolsa de papas',g:1},
-    {id:'contenedor',n:'Contenedor',g:1},
-    {id:'pan',n:'Pan Baguette',g:1},
-  ],
-  vodka:[
-    {id:'pollo',n:'Pollo Empanizado',g:90},
-    {id:'salsavodka',n:'Salsa Vodka',g:80},
-    {id:'queso_provolone',n:'Queso Provolone',g:20},
-    {id:'cebolla',n:'Cebolla Caramelizada',g:70},
-    {id:'mayoajneg',n:'Mayo Ajo Negro',g:40},
-    {id:'papas_caja',n:'Papas incluidas',g:100},
-    {id:'bolsa_papas',n:'Bolsa de papas',g:1},
-    {id:'contenedor',n:'Contenedor',g:1},
-    {id:'pan',n:'Pan Baguette',g:1},
-  ],
-};
-// v7 (nov 2026): composición confirmada de Entrecôt, Poivre, Pulled Pork y Vodka; al DIP (receta sin cambios)
-// solo se le suma la bolsa de sus papas incluidas; stickers a $0.40.
-// Solo corre en la sesión de Andres (gramajes y empaques en la nube solo los escribe él).
-function applyCosteoV7(){
-  const G=JSON.parse(JSON.stringify(S.bagGramajes||DEFAULT_BAG_GRAMAJES));
-  ['entrecot','poivre','pulledpork','vodka'].forEach(k=>{ G[k]=JSON.parse(JSON.stringify(DEFAULT_BAG_GRAMAJES[k])); });
-  if(G.dip&&G.dip.some(c=>c.id==='papas_caja')&&!G.dip.some(c=>c.id==='bolsa_papas')){
-    const i=G.dip.findIndex(c=>c.id==='papas_caja'); G.dip.splice(i+1,0,{id:'bolsa_papas',n:'Bolsa de papas',g:1});
-  }
-  S.bagGramajes=G;
-  S.empaques=getEmpaques().map(e=>(e.id==='sticker_circular'||e.id==='sticker_alargado')?{...e,precio:0.40}:e);
-  S.fin={...finCfg(),ver:7};
-}
-// v8 (nov 2026), datos de Andres: el gouda no se usa; solo el Vodka lleva queso (provolone 20 g); el Pulled Pork lleva
-// 15 g de parmesano; Dip, Entrecôt y Poivre sin queso. Entrecôt sin echalote frito. Salsa Au Poivre y salsa vodka: 80 ml.
-// Papas: aceite cada 10 kg y rub solo de sal (1 g por 100 g fritos). Cebolla $15/kg y espaldilla $81/kg (precios manuales, los pone initSB).
-// Precios: Rappi Entrecôt y Poivre $285; Vodka y Pulled Pork $260 en Rappi y Uber. Solo en la sesión de Andres.
-function applyCosteoV8(){
-  const G=JSON.parse(JSON.stringify(S.bagGramajes||DEFAULT_BAG_GRAMAJES));
-  Object.keys(G).forEach(k=>{
-    const out=[]; let puesto=false;
-    (G[k]||[]).forEach(c=>{
-      if(c.id==='queso_gouda'||c.id==='queso_provolone'){ if(k==='vodka'&&!puesto){ out.push({id:'queso_provolone',n:'Queso Provolone',g:20}); puesto=true; } }
-      else if(c.id==='queso_parm'&&k==='pulledpork') out.push({...c,g:15});
-      else if(c.id==='echalote'&&k==='entrecot') return;
-      else if((c.id==='aupoivre'&&k==='poivre')||(c.id==='salsavodka'&&k==='vodka')) out.push({...c,g:80});
-      else out.push(c);
-    });
-    if(k==='vodka'&&!puesto){ const i=Math.max(0,out.findIndex(c=>c.id==='salsavodka')+1); out.splice(i,0,{id:'queso_provolone',n:'Queso Provolone',g:20}); }
-    G[k]=out;
-  });
-  S.bagGramajes=G;
-  const sp=JSON.parse(JSON.stringify(S.salePrices||{}));
-  const fija=(b,pl,v)=>{ sp[b]={...(sp[b]||{}),[pl]:v}; };
-  fija('entrecot','rappi',285); fija('poivre','rappi',285);
-  ['vodka','pulledpork'].forEach(b=>{ fija(b,'rappi',260); fija(b,'uber',260); });
-  S.salePrices=sp;
-  S.papasCfg={...(S.papasCfg||{}),kgCambio:10,salG:1};
-  S.fin={...finCfg(),ver:8};
-}
+const DEFAULT_BAG_GRAMAJES = recCopia('BAG_GRAMAJES',{});
 
 const BAG_NAMES = {dip:'DIP',entrecot:'ENTRECÔT',poivre:'POIVRE',pulledpork:'PULLED PORK',vodka:'VODKA'};
 
@@ -7155,7 +6505,7 @@ const BAG_NAMES = {dip:'DIP',entrecot:'ENTRECÔT',poivre:'POIVRE',pulledpork:'PU
 // Sobre lo de siempre se aplican los cambios guardados. Una baguette nueva entra inactiva y sin ingredientes.
 const BAG_NAMES_BASE={...BAG_NAMES}, BAG_ORDER_BASE=BAG_ORDER.slice();
 const ASSEMBLY_BASE=JSON.parse(JSON.stringify(ASSEMBLY));
-const PASO_CIERRE=ASSEMBLY_BASE.entrecot[ASSEMBLY_BASE.entrecot.length-1];   // "Cerrar la caja": siempre al final
+const PASO_CIERRE=recCopia('PASO_CIERRE',null)||{compId:null,n:'Cerrar la caja',type:'pack',color:'#b98c4c',note:'Cierra la caja y ponle los stickers. Lo que va aparte, en su contenedor.'};   // "Cerrar la caja": siempre al final
 const TIPO_COLOR={bread:'#d9a441',meat:'#8a3324',spread:'#e8e0c0',sauce:'#c4564a',cheese:'#f0c14b',topping:'#5a3a1a',inbox:'#e0b84a',side:'#7a4a1a',action:'#c9a24b'};
 function menuCfg(){ const m=S.menu||{}; return {bags:m.bags||{},orden:Array.isArray(m.orden)?m.orden:null,armado:m.armado||{},extras:m.extras&&typeof m.extras==='object'?m.extras:null}; }
 function tipoComp(id){

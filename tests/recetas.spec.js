@@ -112,6 +112,7 @@ test.describe('Recetas y productos preparados (Fase 2)', () => {
       // Pasar todos los pasos de siempre a texto y de vuelta no pierde ninguna clave de cantidad
       const claves = rk => (R[rk].steps.map(p => p.x).join(' ').match(/\{[a-z_0-9*.]+\}/g) || []).length;
       const perdidas = recetasSub().filter(rk => { const n = claves(rk); guardarRecetas(c => { pasosEd(c, rk); }); return claves(rk) !== n; });
+      const originales = R.mayodip.steps.map(p => p.t);
       pasoCampo('mayodip', 1, 'txt', 'Mezclar **todo** con {sal} de sal <img src=x onerror=alert(1)>');
       pasoCampo('mayodip', 1, 'timer', '3');
       pasoCampo('mayodip', 1, 'ck', 'Sin grumos');
@@ -124,10 +125,10 @@ test.describe('Recetas y productos preparados (Fase 2)', () => {
       const html = ov.innerHTML, txt = ov.innerText;
       stopTimer(); ov.classList.remove('on');
       pasoQuitar('mayodip', 1);
-      return { perdidas, titulos, negrita: html.includes('<strong>todo</strong>'), img: !!ov.querySelector('img[src="x"]'), sal: /5\s?g de sal/.test(txt), timer: txt.includes('3'), ck: txt.includes('Sin grumos'), quedan: R.mayodip.steps.length };
+      return { perdidas, titulos, originales, negrita: html.includes('<strong>todo</strong>'), img: !!ov.querySelector('img[src="x"]'), sal: /5\s?g de sal/.test(txt), timer: txt.includes('3'), ck: txt.includes('Sin grumos'), quedan: R.mayodip.steps.length };
     });
     expect(r.perdidas).toEqual([]);
-    expect(r.titulos).toEqual(['Picar aromáticos', 'Guardar', 'Combinar y mezclar']);
+    expect(r.titulos).toEqual([r.originales[0], 'Guardar', r.originales[1]]);
     expect(r).toMatchObject({ negrita: true, img: false, sal: true, ck: true, quedan: 2 });
   });
 
