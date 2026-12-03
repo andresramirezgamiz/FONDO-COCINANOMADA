@@ -244,6 +244,14 @@ option{background:#211010}
 .g-otra{min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font:600 12.5px var(--sans);cursor:pointer}
 .g-mini{font-size:12.5px;color:var(--dorado-light);margin-top:6px;font-weight:600}
 .g-pausa{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border);background:transparent;color:var(--crema);font:600 13px var(--sans);cursor:pointer;white-space:nowrap}
+.t-btn-listo{background:#2f7257;color:#fff;border-color:#2f7257}
+.t-cal{font-size:12.5px;color:var(--dorado-light);line-height:1.45;margin:-2px 0 10px}
+.t-cal.est{color:#e8b04a}
+.t-hint{font-size:11.5px;color:var(--text3);line-height:1.45;margin-top:10px}
+.t-med{margin-top:10px;text-align:left}
+.timer-card .t-med summary{min-height:44px;display:flex;align-items:center;font-size:13px;color:var(--text2);cursor:pointer}
+.t-med-r{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--text2);padding:4px 0;border-top:1px solid var(--border)}
+.timer-card .t-med-r .ci-btn{padding:0 12px;min-height:44px;min-width:44px}
 .timer-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r16);padding:18px;margin-top:14px;text-align:center}
 .timer-lbl{font-size:12.5px;color:var(--text2);margin-bottom:8px;letter-spacing:0;text-transform:none}
 .timer-display{font-family:var(--serif);font-variation-settings:"opsz" 96;font-size:54px;font-weight:400;color:var(--crema);letter-spacing:.02em;line-height:1;margin-bottom:12px;font-variant-numeric:tabular-nums}
@@ -2077,6 +2085,7 @@ async function initSB(){
 
     await cargarSocios();
     await revisarRecetarioEnSync();
+    await cargarTiempos();
     // Ledger de movimientos (supabase/011): si existe, primero se suben los pendientes y luego se lee el stock
     try{ const {error:eM}=await sb.from('fondo_movimientos').select('id').limit(1); _ledger=!eM; }catch(e){ _ledger=false; }
     if(_ledger) await subirMovPend();
@@ -2228,6 +2237,7 @@ let S = {
   insLevels:{...DEFAULT_INS_LEVELS},
   targets:{},
   ventas:[], empaqueStock:{}, insLotes:{}, prodLotes:{}, compras:[], platforms:null, insPres:{}, migU:0, bagActive:null, papasCfg:null, pkg:{}, preciosManual:{}, producciones:[],
+  tiempos:[],
   currentRec:null, scaleFactor:1,
   invFilter:'all', insFilter:'all',
   guide:{recKey:null,step:0,scaledIng:[]},
@@ -2256,6 +2266,7 @@ function loadS(){
     S.prodLotes=p.prodLotes||{};
     S.compras=p.compras||[];
     S.platforms=p.platforms||null; quitarDidi();
+    S.tiempos=Array.isArray(p.tiempos)?p.tiempos:[];
     S.insPres=p.insPres||{};
     S.migU=p.migU||0;
     S.bagActive=p.bagActive||null;
@@ -2283,7 +2294,7 @@ async function saveS(){
     equiv:S.equiv,levels:S.levels,insLevels:S.insLevels,
     targets:S.targets,bagGramajes:S.bagGramajes,bagTargets:S.bagTargets,
     salePrices:S.salePrices,commissions:S.commissions,empaques:S.empaques,
-    ventas:S.ventas,empaqueStock:S.empaqueStock,insLotes:S.insLotes,prodLotes:S.prodLotes,compras:S.compras,platforms:S.platforms,insPres:S.insPres,migU:S.migU,bagActive:S.bagActive,papasCfg:S.papasCfg,pkg:S.pkg,
+    ventas:S.ventas,empaqueStock:S.empaqueStock,insLotes:S.insLotes,prodLotes:S.prodLotes,compras:S.compras,platforms:S.platforms,tiempos:S.tiempos,insPres:S.insPres,migU:S.migU,bagActive:S.bagActive,papasCfg:S.papasCfg,pkg:S.pkg,
     priceMeta:S.priceMeta,provRules:S.provRules,fin:S.fin,aparte:S.aparte,fijos:S.fijos,oper:S.oper,catIns:S.catIns,provs:S.provs,menu:S.menu,recetas:S.recetas
   }));
 }
@@ -2698,15 +2709,35 @@ function mostrarGuias(rk){
   openM('mResume');
 }
 // Un solo reloj para todos los cronómetros: actualiza lo que se ve y suena cuando alguno termina
-function asegurarTickGuias(){ if(!_guiasTick&&guiasEnCurso().some(p=>p.timer&&p.timer.endTs)) _guiasTick=setInterval(tickGuias,1000); }
+function asegurarTickGuias(){
+  const L=guiasEnCurso();
+  if(L.some(p=>p.timer&&p.timer.endTs)) pantallaEncendida(true);
+  if(!_guiasTick&&L.some(p=>p.timer&&(p.timer.endTs||p.timer.done))) _guiasTick=setInterval(tickGuias,1000);
+}
+// Mientras corre un cronómetro la pantalla no se apaga (si se bloquea, el celular pausa la página y no suena)
+let _wake=null, _wakePidiendo=false;
+async function pantallaEncendida(on){
+  try{
+    if(on){
+      if(_wake||_wakePidiendo||!navigator.wakeLock||document.visibilityState!=='visible') return;
+      _wakePidiendo=true;
+      try{ _wake=await navigator.wakeLock.request('screen'); } finally{ _wakePidiendo=false; }
+      _wake.addEventListener('release',()=>{ _wake=null; });
+    } else if(_wake){ const w=_wake; _wake=null; await w.release(); }
+  }catch(e){ _wake=null; }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.activeUser){ tickGuias(); asegurarTickGuias(); } });
+// Segundos que lleva el paso: lo que ha corrido el cronómetro y, si ya sonó, lo que pasó después
+function transcurrido(t){ if(!t) return 0; if(t.done) return t.total+Math.max(0,(Date.now()-(t.doneTs||Date.now()))/1000); return Math.max(0,t.total-restoTimer(t)); }
 function tickGuias(){
   const m=guiasLeer(), ahora=Date.now(); let cambio=false, corriendo=false;
   Object.values(m).forEach(p=>{ const t=p.timer; if(!t||!t.endTs) return;
-    if(t.endTs<=ahora){ t.endTs=null; t.rest=0; t.done=true; cambio=true; beep(); showToast('⏰ ¡Tiempo! '+R[p.recKey].name+' · paso '+(t.step+1)); }
+    if(t.endTs<=ahora){ t.doneTs=t.endTs; t.endTs=null; t.rest=0; t.done=true; cambio=true; beep(); showToast('⏰ ¡Tiempo! '+R[p.recKey].name+' · paso '+(t.step+1)); }
     else corriendo=true; });
   if(cambio){ guiasGuardar(m); if(S.guide.recKey&&m[S.guide.recKey]) S.guide.timer=m[S.guide.recKey].timer; renderGuiasStrip(); }
   pintarTimers(m);
-  if(!corriendo){ clearInterval(_guiasTick); _guiasTick=null; }
+  if(!corriendo) pantallaEncendida(false);
+  if(!corriendo&&!Object.values(m).some(p=>p.timer&&p.timer.done)){ clearInterval(_guiasTick); _guiasTick=null; }
 }
 function pintarTimers(m){
   m=m||guiasLeer();
@@ -2714,10 +2745,11 @@ function pintarTimers(m){
   if(on&&rec){
     const step=rec.steps[S.guide.step], d=document.getElementById('timerDisp');
     if(d&&step&&step.timer){
-      const mio=t&&t.step===S.guide.step, rest=mio?restoTimer(t):step.timer*60, corre=!!(mio&&t.endTs);
-      d.textContent=fmtTime(mio&&t.done?0:rest); d.classList.toggle('running',corre); d.classList.toggle('done',!!(mio&&t.done));
-      const a=document.getElementById('tBtnStart'), b=document.getElementById('tBtnPause');
-      if(a) a.style.display=corre?'none':'inline-block'; if(b) b.style.display=corre?'inline-block':'none';
+      const mio=t&&t.step===S.guide.step, rest=mio?restoTimer(t):(+d.dataset.secs||step.timer*60), corre=!!(mio&&t.endTs);
+      d.textContent=mio&&t.done?'+'+fmtTime(Math.max(0,Math.round(transcurrido(t)-t.total))):fmtTime(rest);
+      d.classList.toggle('running',corre); d.classList.toggle('done',!!(mio&&t.done));
+      const a=document.getElementById('tBtnStart'), b=document.getElementById('tBtnPause'), c=document.getElementById('tBtnListo');
+      if(a) a.style.display=corre?'none':'inline-block'; if(b) b.style.display=corre?'inline-block':'none'; if(c) c.style.display=mio?'inline-block':'none';
     }
     const mini=document.getElementById('gTimerMini');
     if(mini){ const ver=t&&t.step!==S.guide.step&&(t.endTs||t.done||t.rest>0); mini.style.display=ver?'':'none'; if(ver) mini.textContent=timerTxt({timer:t}); }
@@ -2726,6 +2758,91 @@ function pintarTimers(m){
       otras.innerHTML=L.map(p=>`<button class="g-otra" onclick="cambiarGuia('${p.recKey}')">${costoEsc(R[p.recKey].name)} · ${Math.min((p.step||0)+1,R[p.recKey].steps.length)}/${R[p.recKey].steps.length}${timerTxt(p)?' · '+timerTxt(p).replace(/ \(paso \d+\)/,''):''}</button>`).join(''); }
   }
   document.querySelectorAll('[data-guia-t]').forEach(e=>{ const p=m[e.dataset.guiaT]; if(p) e.textContent=timerTxt(p); });
+}
+
+// ----- Tiempos calibrados (supabase/019). "Ya quedó" anota la cantidad del paso y los minutos reales.
+// Con mediciones de 2 cantidades o más se calcula el tiempo para la que vas a hacer: entre dos medidas, la línea
+// que las une; fuera de lo medido, la recta de todas (y avisa que es un estimado). Con una sola, solo si es casi la misma cantidad.
+function pasoClave(rk,si){ const p=R[rk]&&R[rk].steps[si]; return p?htmlAPlano(p.t).trim().toLowerCase():''; }
+// Cantidad que importa: el tamaño de la tanda (todo lo que pesa la receta escalada, en g o ml). Crece parejo con
+// lo que se cocina en el paso, así que sirve para comparar tandas de distinto tamaño.
+function cantidadPaso(rk,si,ing){
+  if(!R[rk]||!R[rk].steps[si]) return {g:0};
+  ing=ing||S.guide.scaledIng||[];
+  return {g:Math.round(ing.reduce((a,i)=>a+((i.u==='g'||i.u==='ml')?(+i.scaled||0):0),0))};
+}
+function fmtTanda(g){ g=+g||0; return g>=1000?fmtN(Math.round(g/100)/10,1)+' kg':Math.round(g)+' g'; }
+function medicionesPaso(rk,si){ const k=pasoClave(rk,si); return (S.tiempos||[]).filter(m=>m.receta===rk&&m.paso===k&&+m.cantidad_g>0&&+m.minutos>0); }
+function tiempoPaso(rk,si,g){
+  const base=+(R[rk].steps[si].timer)||0, M=medicionesPaso(rk,si), res={min:base,base,n:M.length,nota:'',calibrado:false,estimado:false};
+  if(!M.length||!(g>0)) return res;
+  const pts=[];   // cantidades casi iguales (±3 %) se promedian
+  M.slice().sort((a,b)=>a.cantidad_g-b.cantidad_g).forEach(m=>{ const q=+m.cantidad_g, u=pts[pts.length-1];
+    if(u&&q<=u.q0*1.03){ u.s+=+m.minutos; u.sq+=q; u.c++; } else pts.push({q0:q,s:+m.minutos,sq:q,c:1}); });
+  pts.forEach(p=>{ p.q=p.sq/p.c; p.m=p.s/p.c; });
+  const lo=pts[0], hi=pts[pts.length-1];
+  let min, est=false;
+  if(pts.length===1){
+    if(Math.abs(lo.q-g)>lo.q*0.15){ res.nota=`Hay una medición (tanda de ${fmtTanda(lo.q)} en ${fmtMinLbl(lo.m)}). Con otra tanda de distinto tamaño ya se calcula.`; return res; }
+    min=lo.m;
+  } else if(g>=lo.q&&g<=hi.q){
+    let i=0; while(pts[i+1].q<g) i++; const a=pts[i], b=pts[i+1]; min=a.m+(b.m-a.m)*(g-a.q)/(b.q-a.q);
+  } else {
+    const n=M.length, mx=M.reduce((a,m)=>a+ +m.cantidad_g,0)/n, my=M.reduce((a,m)=>a+ +m.minutos,0)/n;
+    const sxx=M.reduce((a,m)=>a+(m.cantidad_g-mx)**2,0), b=sxx>0?M.reduce((a,m)=>a+(m.cantidad_g-mx)*(m.minutos-my),0)/sxx:0;
+    min=my+b*(g-mx);
+    if(g>hi.q) min=Math.max(min,hi.m); else min=Math.min(min,lo.m);
+    if(!(min>0)) min=lo.m;
+    est=Math.abs(g-(g>hi.q?hi.q:lo.q))>(g>hi.q?hi.q:lo.q)*0.15;
+  }
+  res.min=Math.max(0.5,Math.round(min*2)/2); res.calibrado=true; res.estimado=est;
+  res.nota=est?`Estimado: nunca han hecho una tanda de ${fmtTanda(g)}; lo medido va de ${fmtTanda(lo.q)} a ${fmtTanda(hi.q)}.`:`Calibrado con ${M.length} medici${M.length>1?'ones':'ón'}.`;
+  return res;
+}
+function nuevoId(){
+  try{ if(crypto&&crypto.randomUUID) return crypto.randomUUID(); }catch(e){}
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{ const r=Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); });
+}
+async function yaQuedo(){
+  const t=S.guide.timer, rk=S.guide.recKey, si=S.guide.step;
+  if(!t||t.step!==si) return;
+  const seg=transcurrido(t);
+  if(seg<20) return showToast('Arranca el cronómetro y toca "Ya quedó" cuando de verdad quede.');
+  const cq=cantidadPaso(rk,si); if(!(cq.g>0)) return showToast('Este paso no tiene una cantidad para calibrar.');
+  const m={id:nuevoId(),receta:rk,paso:pasoClave(rk,si),paso_n:si,cantidad_g:cq.g,minutos:Math.round(seg/6)/10,usuario:S.activeUser||null,created_at:new Date().toISOString(),pend:true};
+  S.tiempos=(S.tiempos||[]).concat(m); S.guide.timer=null;
+  saveS(); renderStep(); asegurarTickGuias();
+  showToast(`Anotado: ${fmtMinLbl(m.minutos)} con una tanda de ${fmtTanda(m.cantidad_g)}. La próxima vez el cronómetro lo toma en cuenta.`);
+  await subirTiempos();
+}
+let _tiemposNube=null;
+async function subirTiempos(){
+  const sb=getSB(); if(!sb) return;
+  const L=(S.tiempos||[]).filter(m=>m.pend); if(!L.length) return;
+  for(const m of L){
+    try{ const {pend,...fila}=m; const {error}=await sb.from('fondo_tiempos').insert(fila);
+      if(!error||error.code==='23505') m.pend=false; else { _tiemposNube=false; break; } }catch(e){ break; }
+  }
+  saveS();
+}
+async function cargarTiempos(){
+  const sb=getSB(); if(!sb) return;
+  try{
+    await subirTiempos();
+    const {data,error}=await sb.from('fondo_tiempos').select('*').order('created_at').limit(3000);
+    if(error||!Array.isArray(data)){ _tiemposNube=false; return; }
+    _tiemposNube=true;
+    const pend=(S.tiempos||[]).filter(m=>m.pend&&!data.some(d=>d.id===m.id));
+    S.tiempos=data.concat(pend); saveS();
+  }catch(e){}
+}
+async function borrarMedicion(id){
+  const m=(S.tiempos||[]).find(x=>x.id===id); if(!m) return;
+  if(!confirm(`¿Borrar la medición de ${fmtTanda(m.cantidad_g)} en ${fmtMinLbl(+m.minutos)}?`)) return;
+  S.tiempos=S.tiempos.filter(x=>x.id!==id); saveS(); renderStep();
+  if(m.pend) return;
+  const sb=getSB(); if(!sb) return;
+  try{ const {error}=await sb.from('fondo_tiempos').delete().eq('id',id); if(error) avisoNube('medición de tiempo',error); }catch(e){}
 }
 
 function renderStep(){
@@ -2755,15 +2872,20 @@ function renderStep(){
 
   let timerHtml='';
   if(step.timer){
+    const cq=cantidadPaso(S.guide.recKey,si), tp=tiempoPaso(S.guide.recKey,si,cq.g), secs=Math.round(tp.min*60), M=medicionesPaso(S.guide.recKey,si);
     timerHtml=`<div class="timer-card">
-      <div class="timer-lbl">Cronómetro — ${fmtMinLbl(step.timer)}</div>
-      <div class="timer-display" id="timerDisp">${fmtTime(step.timer*60)}</div>
+      <div class="timer-lbl">Cronómetro — ${fmtMinLbl(tp.min)}${tp.calibrado?' · calibrado':''}</div>
+      ${tp.calibrado?`<div class="t-cal${tp.estimado?' est':''}">Para una tanda de ${fmtTanda(cq.g)}. La receta dice ${fmtMinLbl(tp.base)}. ${tp.nota}</div>`:(tp.nota?`<div class="t-cal">${tp.nota}</div>`:'')}
+      <div class="timer-display" id="timerDisp" data-secs="${secs}">${fmtTime(secs)}</div>
       ${S.guide.timer&&S.guide.timer.step!==si&&S.guide.timer.endTs?'<div style="font-size:12px;color:var(--text3);margin:-4px 0 8px">Al iniciar éste se cambia el del paso '+(S.guide.timer.step+1)+'.</div>':''}
       <div class="timer-btns">
-        <button class="t-btn t-btn-start" id="tBtnStart" onclick="startTimer(${step.timer*60})">▶ Iniciar</button>
+        <button class="t-btn t-btn-start" id="tBtnStart" onclick="startTimer(${secs})">▶ Iniciar</button>
         <button class="t-btn t-btn-pause" id="tBtnPause" onclick="pauseTimer()" style="display:none">⏸ Pausar</button>
-        <button class="t-btn t-btn-reset" onclick="resetTimer(${step.timer*60})">↺ Reset</button>
+        <button class="t-btn t-btn-reset" onclick="resetTimer(${secs})">↺ Reset</button>
+        <button class="t-btn t-btn-listo" id="tBtnListo" onclick="yaQuedo()" style="display:none">✓ Ya quedó</button>
       </div>
+      <div class="t-hint">La pantalla se queda encendida mientras corre. Cuando de verdad quede, toca "Ya quedó": así se calibra el tiempo para cada cantidad.</div>
+      ${M.length?`<details class="t-med"><summary>Mediciones de este paso (${M.length})</summary>${M.map(m=>`<div class="t-med-r"><span>Tanda de ${fmtTanda(m.cantidad_g)} → <b>${fmtMinLbl(+m.minutos)}</b> · ${costoEsc(m.usuario||'')} · ${new Date(m.created_at).toLocaleDateString('es-MX',{day:'2-digit',month:'short'})}</span><button class="ci-btn" aria-label="Borrar medición" onclick="borrarMedicion('${costoEsc(m.id)}')">✕</button></div>`).join('')}</details>`:''}
     </div>`;
   }
 
@@ -2822,7 +2944,7 @@ function fmtTime(secs){
 function startTimer(totalSecs){
   const t=S.guide.timer, mio=t&&t.step===S.guide.step&&!t.done&&t.rest>0;
   S.guide.timer={step:S.guide.step,total:totalSecs,endTs:Date.now()+(mio?t.rest:totalSecs)*1000,rest:null,done:false};
-  saveGuideProgress(); asegurarTickGuias(); pintarTimers();
+  saveGuideProgress(); asegurarTickGuias(); pantallaEncendida(true); pintarTimers();
 }
 function pauseTimer(){
   const t=S.guide.timer; if(!t||!t.endTs) return;
